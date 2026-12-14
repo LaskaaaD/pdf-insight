@@ -5,6 +5,8 @@ compatibility_date = "2026-12-01"
 [vars]
 LLM_BASE_URL = "https://api.openai.com/v1"
 LLM_MODEL = "gpt-6-luna"
+# Szybsza obsługa OpenAI (ok. 2x droższa za token); usuń dla innych dostawców.
+LLM_SERVICE_TIER = "priority"
 ALLOWED_ORIGINS = "https://laskaaad.github.io"
 
 # 10 analiz na minutę z jednego adresu IP

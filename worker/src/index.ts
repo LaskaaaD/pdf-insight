@@ -11,6 +11,7 @@ export interface Env {
   LLM_API_KEY: string;
   LLM_BASE_URL: string;
   LLM_MODEL: string;
+  LLM_SERVICE_TIER?: string;
   ALLOWED_ORIGINS: string;
   /** Commit, z którego wdrożono Workera (ustawiany przy deployu). */
   GIT_SHA?: string;
@@ -77,7 +78,12 @@ export default {
     }
 
     try {
-      const config = { apiKey: env.LLM_API_KEY, baseUrl: env.LLM_BASE_URL, model: env.LLM_MODEL };
+      const config = {
+        apiKey: env.LLM_API_KEY,
+        baseUrl: env.LLM_BASE_URL,
+        model: env.LLM_MODEL,
+        serviceTier: env.LLM_SERVICE_TIER,
+      };
       return reply(200, await analyzeDocument(config, input.data), cors);
     } catch (error) {
       if (error instanceof LlmError) return reply(error.status, { error: error.message }, cors);

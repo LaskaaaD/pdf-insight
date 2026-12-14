@@ -50,11 +50,15 @@ describe('extract: jedna ponowna próba', () => {
     expect(repair).toContain('zachowaj wszystkie kwoty');
   });
 
-  it('wysyła ustawienia wybrane pomiarem: reasoning_effort low i szybszą obsługę', async () => {
-    const fetch = mockFetch(completion(valid));
+  it('wysyła reasoning_effort low, a service_tier tylko gdy jest ustawiony', async () => {
+    const body = (fetch: ReturnType<typeof mockFetch>) =>
+      JSON.parse(String(fetch.mock.calls[0]?.[1]?.body)) as Record<string, unknown>;
+    const fast = mockFetch(completion(valid));
+    await extract({ ...config, serviceTier: 'priority' }, 'tekst', later());
+    expect(body(fast)).toMatchObject({ reasoning_effort: 'low', service_tier: 'priority' });
+    const plain = mockFetch(completion(valid));
     await extract(config, 'tekst', later());
-    const body = JSON.parse(String(fetch.mock.calls[0]?.[1]?.body)) as Record<string, unknown>;
-    expect(body).toMatchObject({ reasoning_effort: 'low', service_tier: 'priority' });
+    expect(body(plain)).not.toHaveProperty('service_tier');
   });
 
   it('błąd 5xx i zła odpowiedź zużywają ten sam limit dwóch prób', async () => {

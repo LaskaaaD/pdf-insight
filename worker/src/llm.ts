@@ -4,6 +4,8 @@ export interface LlmConfig {
   apiKey: string;
   baseUrl: string;
   model: string;
+  /** Opcjonalnie, np. "priority" w OpenAI; inni dostawcy mogą nie znać tego pola. */
+  serviceTier?: string;
 }
 
 /** Błąd z komunikatem dla użytkownika i statusem HTTP dla przeglądarki. */
@@ -94,9 +96,10 @@ async function complete(
         model: config.model,
         // Małe modele rozumujące OpenAI nie przyjmują temperature. Wybrane pomiarem na umowie
         // testowej (AI_LOG.md): "none" gubiło kwoty, "medium" przekraczało 30 s. Szybsza obsługa
-        // (priority) skraca czas o ok. 3-4 s przy tej samej kompletności, za ok. 2x wyższą cenę.
+        // (LLM_SERVICE_TIER=priority) skraca czas o ok. 3-4 s przy tej samej kompletności, za ok. 2x
+        // wyższą cenę za token.
         reasoning_effort: 'low',
-        service_tier: 'priority',
+        ...(config.serviceTier ? { service_tier: config.serviceTier } : {}),
         response_format: { type: 'json_object' },
         messages,
       }),
