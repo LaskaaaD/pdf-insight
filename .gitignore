@@ -6,3 +6,7 @@ dist
 .dev.vars
 .wrangler
 *.tsbuildinfo
+
+# Prywatne materiały w katalogu głównym (nie publikować)
+/PLAN_*
+/*.pdf
