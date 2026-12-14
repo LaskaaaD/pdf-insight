@@ -38,6 +38,6 @@ export function mergeResults(parts: ModelOutput[], overview: ModelOutput): Model
     keywords: unique(
       parts.flatMap((p) => p.keywords),
       (word) => word,
-    ).slice(0, 15),
+    ).slice(0, LIMITS.keywords),
   };
 }
