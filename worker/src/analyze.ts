@@ -8,20 +8,48 @@ import { splitIntoChunks } from './chunk';
 import { extract, type LlmConfig } from './llm';
 import { mergeResults } from './merge';
 
+/** Cała analiza (wszystkie fragmenty i ponowienia) musi się zmieścić w tym czasie. */
+export const ANALYSIS_TIMEOUT_MS = 100_000;
+
 const OVERVIEW_HINT = `To są notatki z kolejnych części JEDNEGO dokumentu. Opisz cały dokument.
 Nie pisz o "fragmentach" ani notatkach. Gdy późniejsza część zawiera zmianę, podaj stan po zmianie.`;
+
+const SCAN_MARKER = /skan w załączonym obrazie (\d+)/g;
+
+/**
+ * Obrazy skanów idą z fragmentem, w którym jest ich znacznik "[strona N: skan ...]".
+ * Obrazy bez znacznika (np. zapytanie spoza aplikacji) idą z ostatnim fragmentem.
+ */
+export function assignImages(chunks: string[], images: string[]): string[][] {
+  const used = new Set<number>();
+  const perChunk = chunks.map((chunk) => {
+    const own: string[] = [];
+    for (const match of chunk.matchAll(SCAN_MARKER)) {
+      const index = Number(match[1]) - 1;
+      const image = images[index];
+      if (image && !used.has(index)) {
+        used.add(index);
+        own.push(image);
+      }
+    }
+    return own;
+  });
+  const rest = images.filter((_, index) => !used.has(index));
+  perChunk[perChunk.length - 1]?.push(...rest);
+  return perChunk;
+}
 
 export async function analyzeDocument(
   config: LlmConfig,
   request: ParsedRequest,
+  deadline: AbortSignal = AbortSignal.timeout(ANALYSIS_TIMEOUT_MS),
 ): Promise<Analysis> {
   const chunks = request.text ? splitIntoChunks(request.text) : ['(tylko skany)'];
+  const images = assignImages(chunks, request.images);
   const parts: ModelOutput[] = [];
   // Po kolei, a nie równolegle: darmowe plany API mają niski limit zapytań na minutę.
-  for (const chunk of chunks) {
-    // Skany idą razem z ostatnim fragmentem: aneksy zwykle są na końcu dokumentu.
-    const images: string[] = parts.length === chunks.length - 1 ? request.images : [];
-    parts.push(await extract(config, chunk, images));
+  for (const [index, chunk] of chunks.entries()) {
+    parts.push(await extract(config, chunk, deadline, images[index]));
   }
 
   let [result] = parts;
@@ -29,7 +57,7 @@ export async function analyzeDocument(
     const notes = parts
       .map((p, i) => `Fragment ${i + 1}: ${JSON.stringify({ ...p, keywords: [] })}`)
       .join('\n');
-    result = mergeResults(parts, await extract(config, notes, [], OVERVIEW_HINT));
+    result = mergeResults(parts, await extract(config, notes, deadline, [], OVERVIEW_HINT));
   }
   if (!result) throw new Error('empty document');
 
