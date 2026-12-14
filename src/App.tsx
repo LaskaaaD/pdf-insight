@@ -2,13 +2,14 @@ import { useState } from 'react';
 import type { Analysis } from '../shared/schema';
 import { analyze } from './api/analyze';
 import DropZone from './components/DropZone';
+import Flow from './components/Flow';
 import Result from './components/Result';
 import { addToHistory, clearHistory, loadHistory } from './lib/history';
 import { validateFile } from './lib/validateFile';
 
 type State =
   | { status: 'empty' }
-  | { status: 'loading'; step: string }
+  | { status: 'loading'; step: 'reading' | 'analyzing' }
   | { status: 'error'; message: string; file?: File }
   | { status: 'done'; analysis: Analysis; skippedPages: number[] };
 
@@ -21,11 +22,11 @@ export default function App() {
     const invalid = validateFile(file);
     if (invalid) return setState({ status: 'error', message: invalid });
     try {
-      setState({ status: 'loading', step: 'Czytam tekst z PDF...' });
+      setState({ status: 'loading', step: 'reading' });
       // pdf.js jest duży, więc ładuje się dopiero przy pierwszym pliku.
       const { readPdf } = await import('./lib/pdf');
       const { text, pages, images, skippedPages } = await readPdf(file);
-      setState({ status: 'loading', step: 'AI analizuje dokument...' });
+      setState({ status: 'loading', step: 'analyzing' });
       const analysis = await analyze({ fileName: file.name, pages, text, images });
       setHistory((entries) => addToHistory(entries, analysis));
       setState({ status: 'done', analysis, skippedPages });
@@ -37,8 +38,25 @@ export default function App() {
 
   return (
     <main>
-      <h1>PDF Insight</h1>
-      <p className="muted">Streszczenie i dane z dokumentu PDF.</p>
+      <header className="hero">
+        <p className="eyebrow">Analiza dokumentów</p>
+        <h1>PDF Insight</h1>
+        <p className="lead">
+          Wgraj plik PDF, a dostaniesz <strong>krótkie podsumowanie</strong> i{' '}
+          <strong>uporządkowane dane</strong>.
+        </p>
+      </header>
+      <Flow
+        active={
+          state.status === 'loading'
+            ? state.step === 'reading'
+              ? 1
+              : 2
+            : state.status === 'done'
+              ? 3
+              : 0
+        }
+      />
       <p className="notice">
         Tekst (a dla skanów także obraz strony) z Twojego pliku jest wysyłany do zewnętrznego API
         AI. Nie wgrywaj dokumentów, których nie możesz tam przekazać.
@@ -49,7 +67,8 @@ export default function App() {
         {state.status === 'empty' && <p className="muted">Nie wybrano jeszcze dokumentu.</p>}
         {state.status === 'loading' && (
           <p className="loading">
-            <span className="spinner" aria-hidden="true" /> {state.step}
+            <span className="spinner" aria-hidden="true" />{' '}
+            {state.step === 'reading' ? 'Czytam tekst z PDF...' : 'AI analizuje dokument...'}
           </p>
         )}
         {state.status === 'error' && (
@@ -95,6 +114,7 @@ export default function App() {
           </button>
         </section>
       )}
+      <footer>PDF Insight // streszczenie i dane z dokumentu</footer>
     </main>
   );
 }

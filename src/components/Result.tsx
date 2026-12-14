@@ -1,4 +1,5 @@
 import type { Analysis } from '../../shared/schema';
+import JsonView from './JsonView';
 
 function List({ title, items }: { title: string; items: string[] }) {
   return (
@@ -10,6 +11,27 @@ function List({ title, items }: { title: string; items: string[] }) {
         <ul>
           {items.map((item, index) => (
             <li key={index}>{item}</li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+// Kwoty i daty jako wiersze: wartość po lewej, opis po prawej.
+function Rows({ title, rows }: { title: string; rows: { value: string; context: string }[] }) {
+  return (
+    <section>
+      <h3>{title}</h3>
+      {rows.length === 0 ? (
+        <p className="muted">Brak w dokumencie.</p>
+      ) : (
+        <ul className="rows">
+          {rows.map((row, index) => (
+            <li key={index}>
+              <span className="value">{row.value}</span>
+              <span>{row.context}</span>
+            </li>
           ))}
         </ul>
       )}
@@ -45,17 +67,23 @@ export default function Result({ analysis }: { analysis: Analysis }) {
         <p>{analysis.summary}</p>
       </section>
       <List title="Najważniejsze punkty" items={analysis.keyPoints} />
-      <List
+      <Rows
         title="Kwoty"
-        items={analysis.amounts.map((a) => `${money(a.value, a.currency)}: ${a.context}`)}
+        rows={analysis.amounts.map((a) => ({
+          value: money(a.value, a.currency),
+          context: a.context,
+        }))}
       />
-      <List title="Daty" items={analysis.dates.map((d) => `${d.date}: ${d.context}`)} />
+      <Rows
+        title="Daty"
+        rows={analysis.dates.map((d) => ({ value: d.date, context: d.context }))}
+      />
       <List title="Organizacje" items={entities.organizations} />
       <List title="Osoby" items={entities.people} />
       <List title="Słowa kluczowe" items={analysis.keywords} />
       <details>
         <summary>Podgląd JSON</summary>
-        <pre tabIndex={0}>{JSON.stringify(analysis, null, 2)}</pre>
+        <JsonView data={analysis} />
       </details>
       <button type="button" onClick={() => download(analysis)}>
         Pobierz .json

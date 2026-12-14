@@ -50,3 +50,9 @@ Testy jednostkowe (Vitest) i test całej ścieżki w przeglądarce, lokalnie, z 
 Z domyślnym modelem `gpt-6-luna` sprawdzony lokalnie testowy PDF z aneksem (ok. 10 s).
 Wersję wdrożoną sprawdził drugi agent (analiza 5-12 s). Znalazł w danych z modelu błędny opis
 daty, niestabilną datę dokumentu i pominięte kary umowne; prompt został po tym doprecyzowany.
+
+## Wygląd
+
+Styl wzorowany na briefie (kolory, kroje Archivo Black, Inter i IBM Plex Mono, ramki kroków),
+z pomocą zasad z repozytorium `anthropics/skills` (`frontend-design`). Czcionki są serwowane
+z aplikacji (pakiety `@fontsource`), bez zewnętrznych serwerów.
