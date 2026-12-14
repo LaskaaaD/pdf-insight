@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { countSentences } from './sentences';
+import { hasSentenceCount } from './sentences';
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 export const MAX_TEXT_CHARS = 200_000;
@@ -35,10 +35,7 @@ export const modelOutputSchema = z.object({
     .trim()
     .min(1)
     .max(2000)
-    .refine((value) => {
-      const sentences = countSentences(value);
-      return sentences >= 3 && sentences <= 5;
-    }, 'streszczenie musi mieć od 3 do 5 zdań'),
+    .refine((value) => hasSentenceCount(value, 3, 5), 'streszczenie musi mieć od 3 do 5 zdań'),
   keyPoints: z.array(text).min(3).max(7),
   entities: z.object({
     organizations: z.array(text).max(LIMITS.names),

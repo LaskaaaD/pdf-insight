@@ -1,4 +1,4 @@
-import { modelOutputSchema, type ModelOutput } from '../../shared/schema';
+import { LIMITS, modelOutputSchema, type ModelOutput } from '../../shared/schema';
 
 export interface LlmConfig {
   apiKey: string;
@@ -114,15 +114,33 @@ async function complete(
   return body?.choices?.[0]?.message?.content ?? '';
 }
 
-// Procent albo liczba sztuk wpisana jako "kwota" nie ma waluty. Taki wpis pomijamy,
-// zamiast odrzucać przez niego całą analizę.
-function dropNonMoney(value: unknown): unknown {
-  if (typeof value !== 'object' || value === null || !('amounts' in value)) return value;
-  if (!Array.isArray(value.amounts)) return value;
-  const amounts = value.amounts.filter((a: { currency?: unknown } | null) => {
-    return a?.currency !== null && a?.currency !== '' && a?.currency !== '%';
-  });
-  return { ...value, amounts };
+const cap = (list: unknown, max: number) => (Array.isArray(list) ? list.slice(0, max) : list);
+
+/**
+ * Poprawki przed walidacją, które nie zmieniają faktów: procent albo liczba sztuk wpisana
+ * jako "kwota" (bez waluty) jest pomijana, a za długie listy są przycinane do limitów,
+ * zamiast odrzucać przez nie całą analizę.
+ */
+function normalize(value: unknown): unknown {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return value;
+  const output: Record<string, unknown> = { ...value };
+  if (Array.isArray(output.amounts)) {
+    const money = output.amounts.filter((a: { currency?: unknown } | null) => {
+      return a?.currency !== null && a?.currency !== '' && a?.currency !== '%';
+    });
+    output.amounts = money.slice(0, LIMITS.amounts);
+  }
+  output.dates = cap(output.dates, LIMITS.dates);
+  output.keywords = cap(output.keywords, LIMITS.keywords);
+  output.keyPoints = cap(output.keyPoints, 7);
+  const entities = output.entities;
+  if (typeof entities === 'object' && entities !== null && !Array.isArray(entities)) {
+    const names: Record<string, unknown> = { ...entities };
+    names.organizations = cap(names.organizations, LIMITS.names);
+    names.people = cap(names.people, LIMITS.names);
+    output.entities = names;
+  }
+  return output;
 }
 
 export function parseModelOutput(raw: string): { data: ModelOutput } | { error: string } {
@@ -133,7 +151,7 @@ export function parseModelOutput(raw: string): { data: ModelOutput } | { error: 
   } catch {
     return { error: 'odpowiedź nie jest poprawnym JSON' };
   }
-  const result = modelOutputSchema.safeParse(dropNonMoney(value));
+  const result = modelOutputSchema.safeParse(normalize(value));
   if (result.success) return { data: result.data };
   return {
     error: result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),

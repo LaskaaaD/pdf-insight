@@ -30,3 +30,23 @@ export function countSentences(text: string): number {
   // Tekst bez końcowej kropki to też zdanie.
   return /[.!?…]["”')]*\s*$/u.test(trimmed) ? count : count + 1;
 }
+
+/**
+ * Prosty licznik: każdy znak końca zdania przed odstępem lub końcem tekstu. Liczy też kropki
+ * po skrótach, więc zwykle zawyża wynik, a countSentences raczej zaniża.
+ */
+export function countPunctuation(text: string): number {
+  const trimmed = text.trim();
+  if (!trimmed) return 0;
+  const marks = [...trimmed.matchAll(/[.!?…]+(?=["”')]*(?:\s|$))/gu)].length;
+  return /[.!?…]["”')]*\s*$/u.test(trimmed) ? marks : marks + 1;
+}
+
+/**
+ * Czy tekst ma od min do max zdań. Liczenie zdań jest heurystyką, więc wystarczy, że jedna
+ * z dwóch metod mieści się w zakresie: poprawne streszczenie z "sp. z o.o." na końcu zdania
+ * nie zostanie odrzucone, a 1 albo 8 zdań nadal tak.
+ */
+export function hasSentenceCount(text: string, min: number, max: number): boolean {
+  return [countSentences(text), countPunctuation(text)].some((n) => n >= min && n <= max);
+}

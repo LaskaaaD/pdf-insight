@@ -15,6 +15,7 @@ const MULTIPLIERS: Record<string, number> = {
   mio: 1e6,
   m: 1e6,
   mld: 1e9,
+  mrd: 1e9,
   billion: 1e9,
   bn: 1e9,
 };
@@ -50,11 +51,13 @@ function readings(raw: string): number[] {
 /** Wszystkie wartości liczbowe zapisane w tekście (z mnożnikami typu "4,2 mln"). */
 export function numbersIn(text: string): Set<string> {
   const found = new Set<string>();
-  const token = /\d+(?:[.,]\d+)*(?:\s\d{3}(?:[.,]\d+)?)*(?:\s*(\p{L}+))?/gu;
+  // Grupa tysięcy to dokładnie 3 cyfry: "10 1200,00" to dwie liczby, a nie "10 120" i "0,00".
+  // Apostrof to separator tysięcy w zapisie szwajcarskim (12'300.50).
+  const token = /\d+(?:[.,']\d+)*(?:\s\d{3}(?!\d)(?:[.,]\d+)?)*(?:\s*(\p{L}+))?/gu;
   for (const match of text.matchAll(token)) {
     const unit = match[1]?.toLowerCase() ?? '';
     const numeric = unit ? match[0].slice(0, match[0].length - unit.length).trim() : match[0];
-    const parts = numeric.split(/\s/);
+    const parts = numeric.replaceAll("'", '').split(/\s/);
     // Każdy spójny ciąg grup "12 300" oraz pojedyncze grupy (np. sąsiednie komórki tabeli).
     for (let start = 0; start < parts.length; start += 1) {
       for (let end = start; end < parts.length; end += 1) {
@@ -70,18 +73,18 @@ export function numbersIn(text: string): Set<string> {
 }
 
 const MONTHS: [RegExp, number][] = [
-  [/^(stycz|jan|janv|jän)/, 1],
+  [/^(sty|jan|jän)/, 1],
   [/^(lut|feb|fév|fev)/, 2],
   [/^(mar|mär)/, 3],
-  [/^(kwie|apr|avr)/, 4],
+  [/^(kwi|apr|avr)/, 4],
   [/^(maj|may|mai)/, 5],
-  [/^(czerw|jun|juin)/, 6],
+  [/^(cze|jun|juin)/, 6],
   [/^(lip|jul|juil)/, 7],
-  [/^(sierp|aug|aoû|aou)/, 8],
-  [/^(wrze|sep)/, 9],
-  [/^(paźdz|pazdz|oct|okt)/, 10],
-  [/^(listop|nov)/, 11],
-  [/^(grud|dec|déc|dez)/, 12],
+  [/^(sier|aug|aoû|aou)/, 8],
+  [/^(wrz|sep)/, 9],
+  [/^(paź|paz|oct|okt)/, 10],
+  [/^(lis|nov)/, 11],
+  [/^(gru|dec|déc|dez)/, 12],
 ];
 
 function monthNumber(word: string): number | undefined {
@@ -95,18 +98,25 @@ const iso = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
 /** Wszystkie pełne daty (dzień, miesiąc, rok) zapisane w tekście. */
 export function datesIn(text: string): Set<string> {
   const found = new Set<string>();
-  for (const m of text.matchAll(/\b(\d{4})-(\d{2})-(\d{2})\b/g))
-    found.add(`${m[1]}-${m[2]}-${m[3]}`);
-  for (const m of text.matchAll(/\b(\d{1,2})[./](\d{1,2})[./](\d{4})\b/g)) {
-    found.add(iso(Number(m[3]), Number(m[2]), Number(m[1])));
+  const year = (y: string) => (y.length === 2 ? 2000 + Number(y) : Number(y));
+  // 2026-03-12, 2026.03.12, 2026/03/12
+  for (const m of text.matchAll(/(?<!\d)(\d{4})([-./])(\d{1,2})\2(\d{1,2})(?!\d)/g)) {
+    found.add(iso(Number(m[1]), Number(m[3]), Number(m[4])));
   }
-  // "12 marca 2026", "1st May 2031", "4. März 2026"
-  for (const m of text.matchAll(/\b(\d{1,2})(?:st|nd|rd|th|\.)?\s+(\p{L}+)\.?,?\s+(\d{4})/gu)) {
+  // 12.03.2026, 12.03.2026r., 12-03-26; przy "/" także zapis amerykański 03/12/2026.
+  for (const m of text.matchAll(/(?<!\d)(\d{1,2})([-./])(\d{1,2})\2(\d{4}|\d{2})(?!\d)/g)) {
+    const [first, second, y] = [Number(m[1]), Number(m[3]), year(m[4] ?? '')];
+    found.add(iso(y, second, first));
+    if (m[2] === '/') found.add(iso(y, first, second));
+  }
+  // "12 marca 2026", "12 mar. 2026", "1st May 2031", "4. März 2026"
+  const dayMonthYear = /(?<!\d)(\d{1,2})(?:st|nd|rd|th|\.)?\s+(\p{L}+)\.?,?\s+(\d{4})(?!\d)/gu;
+  for (const m of text.matchAll(dayMonthYear)) {
     const month = monthNumber(m[2] ?? '');
     if (month) found.add(iso(Number(m[3]), month, Number(m[1])));
   }
   // "May 1, 2031"
-  for (const m of text.matchAll(/\b(\p{L}+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})/gu)) {
+  for (const m of text.matchAll(/(\p{L}+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})(?!\d)/gu)) {
     const month = monthNumber(m[1] ?? '');
     if (month) found.add(iso(Number(m[3]), month, Number(m[2])));
   }
