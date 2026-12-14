@@ -13,6 +13,7 @@
     "worker/src",
     "vite.config.ts",
     "e2e",
-    "playwright.config.ts"
+    "playwright.config.ts",
+    "playwright.prod.config.ts"
   ]
 }
