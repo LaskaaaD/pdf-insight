@@ -57,8 +57,9 @@ próba obejmuje timeout, błąd sieci i błąd 5xx dostawcy.
 
 - Klucz API istnieje tylko w sekretach Workera (lokalnie w `worker/.dev.vars`, poza gitem).
 - CORS wpuszcza tylko adresy z `ALLOWED_ORIGINS`; zapytanie bez nagłówka `Origin` dostaje 403.
-- Limit 10 analiz na minutę z jednego adresu IP. Bez skonfigurowanego limitera Worker odmawia
-  pracy (503), zamiast wpuszczać do płatnego API bez ograniczeń.
+- Limit 10 analiz na minutę z jednego adresu IP i wspólny limit 20 analiz na minutę dla
+  wszystkich adresów (licznik Cloudflare liczony w danej lokalizacji). Bez skonfigurowanych
+  limiterów Worker odmawia pracy (503), zamiast wpuszczać do płatnego API bez ograniczeń.
 - Limity: PDF 10 MB (przeglądarka, plus sprawdzenie nagłówka `%PDF-`), body zapytania liczone
   w bajtach, 200 000 znaków tekstu, 5 obrazów, 100 s na całą analizę, 45 s na wywołanie modelu.
 - Treść dokumentu trafia do modelu między losowymi znacznikami `<document-xxxxxxxx>`, a prompt
@@ -145,9 +146,10 @@ fałszywy PDF (w dokumencie z poleceniami jest też podrobiony znacznik strony s
   (`LLM_SERVICE_TIER=priority`, ok. 2x droższą za token); pomiary w `AI_LOG.md`.
 - Liczba zdań jest liczona heurystycznie (skróty, inicjały, kwoty, daty).
 - Nagłówek `Origin` można sfałszować poza przeglądarką; przed nadużyciem chronią limity.
-- Nie ma globalnego limitu kosztów, tylko limit na adres IP. Konto API jest zasilane z góry, bez
-  automatycznego doładowania: nadużycie może wyczerpać środki i wyłączyć demo (aplikacja pokazuje
-  wtedy komunikat o wyczerpanym budżecie), ale nie wygeneruje kosztów ponad saldo.
+- Nie ma dziennego limitu kosztów (wymagałby osobnej bazy, np. KV), są limity na minutę. Konto API
+  jest zasilane z góry, bez automatycznego doładowania: uporczywe nadużycie może wyczerpać środki i
+  wyłączyć demo (aplikacja pokazuje wtedy komunikat o wyczerpanym budżecie), ale nie wygeneruje
+  kosztów ponad saldo.
 - Długie dokumenty są dzielone na fragmenty po 48 000 znaków, analizowane równolegle i scalane.
   Zmierzone na demo: 187 tys. znaków w ok. 21 s (limit to 100 s).
 - Historia (10 pozycji) zostaje w `localStorage` tej przeglądarki.
