@@ -118,8 +118,8 @@ bez podatności, brak kluczy w historii i w buildzie. Test publicznego demo z pr
 (commit `2a345bc`): faktura 6,6 s, raport 3,4 s, dokument z poleceniami 6,0 s, dokument ze skanem
 8,1 s, umowa 27,5 s (z tego ok. 1 s odczyt PDF w przeglądarce, ok. 24 s odpowiedź modelu); pobrany
 JSON przeszedł walidację. Po zmianie na równoległe fragmenty (commit `72bba05`): umowa 22,8 s,
-dokumenty ze 115 i 187 tys. znaków 50 s i 48 s; z szybszą obsługą (commit `381553e`) umowa
-20,3–22,8 s, dokument ze 187 tys. znaków 20,8 s. Zrzuty ekranu przy 360, 390, 768, 1440 i 1920 px:
+dokumenty ze 115 i 187 tys. znaków 50 s i 48 s; z szybszą obsługą (commit `381553e`) umowa na demo
+20,3 / 21,9 / 22,8 s (3 przebiegi), dokument ze 187 tys. znaków 20,8 s (1 przebieg). Zrzuty ekranu przy 360, 390, 768, 1440 i 1920 px:
 bez poziomego przewijania.
 
 ## Porównanie ustawień modelu

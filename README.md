@@ -141,7 +141,7 @@ fałszywy PDF (w dokumencie z poleceniami jest też podrobiony znacznik strony s
   tę samą wartość w streszczeniu lub kluczowych punktach; inne fakty ze skanu są usuwane.
 - Skany ponad limit 5 stron są pomijane, aplikacja pokazuje ich numery. Bez OCR w przeglądarce.
 - 12-stronicowa umowa ze skanem: ok. 20–23 s na demo (prawie cały czas to odpowiedź modelu);
-  typowe dokumenty 3–6 s. Model działa z `reasoning_effort: low` i szybszą obsługą
+  typowe dokumenty 3–8 s. Model działa z `reasoning_effort: low` i szybszą obsługą
   (`LLM_SERVICE_TIER=priority`, ok. 2x droższą za token); pomiary w `AI_LOG.md`.
 - Liczba zdań jest liczona heurystycznie (skróty, inicjały, kwoty, daty).
 - Nagłówek `Origin` można sfałszować poza przeglądarką; przed nadużyciem chronią limity.
