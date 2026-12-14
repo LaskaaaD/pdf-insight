@@ -122,6 +122,37 @@ describe('analyzeDocument', () => {
     expect(result.dates.map((d) => d.date)).toEqual(['2031-05-15']);
   });
 
+  it('długi dokument: fragmenty idą do modelu równolegle, potem jedno scalenie', async () => {
+    let started = 0;
+    let release: () => void = () => {};
+    const allStarted = new Promise<void>((resolve) => (release = resolve));
+    const fetch = vi.fn(async () => {
+      started += 1;
+      if (started === 3) release();
+      // Każdy fragment czeka, aż wystartują wszystkie trzy: po kolei test by nie przeszedł.
+      if (started <= 3) {
+        await Promise.race([
+          allStarted,
+          new Promise((_, reject) => setTimeout(() => reject(new Error('po kolei')), 1000)),
+        ]);
+      }
+      return completion(valid);
+    });
+    vi.stubGlobal('fetch', fetch);
+    const text = Array.from(
+      { length: 3 },
+      (_, i) => `Fragment ${i}. ${'słowo '.repeat(6_500)}`,
+    ).join('\n\n');
+    const result = await analyzeDocument(config, {
+      fileName: 'a.pdf',
+      pages: 30,
+      text,
+      images: [],
+    });
+    expect(fetch).toHaveBeenCalledTimes(4);
+    expect(result.document.pages).toBe(30);
+  });
+
   it('obrazy skanów trafiają do fragmentu z ich znacznikiem', () => {
     const chunks = ['[strona 1: skan w załączonym obrazie 1]', 'tekst', 'koniec'];
     expect(assignImages(chunks, ['a', 'b'])).toEqual([['a'], [], ['b']]);

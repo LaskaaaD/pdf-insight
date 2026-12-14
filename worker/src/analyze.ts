@@ -47,13 +47,15 @@ export async function analyzeDocument(
 ): Promise<Analysis> {
   const chunks = request.text ? splitIntoChunks(request.text) : ['(tylko skany)'];
   const images = assignImages(chunks, request.images);
-  const parts: ModelOutput[] = [];
-  // Po kolei, a nie równolegle: darmowe plany API mają niski limit zapytań na minutę.
-  for (const [index, chunk] of chunks.entries()) {
-    const part = await extract(config, chunk, deadline, images[index]);
-    // Kwoty i daty, których nie ma w tekście tego fragmentu (ani na skanie), odpadają.
-    parts.push(groundFacts(part, chunk));
-  }
+  // Fragmenty równolegle: po kolei 5 fragmentów nie mieściło się w limicie 100 s
+  // (3 fragmenty trwały 73 s). Limit zapytań płatnego API to wytrzymuje.
+  const parts: ModelOutput[] = await Promise.all(
+    chunks.map(async (chunk, index) => {
+      const part = await extract(config, chunk, deadline, images[index]);
+      // Kwoty i daty, których nie ma w tekście tego fragmentu (ani na skanie), odpadają.
+      return groundFacts(part, chunk);
+    }),
+  );
 
   let [result] = parts;
   if (parts.length > 1) {
