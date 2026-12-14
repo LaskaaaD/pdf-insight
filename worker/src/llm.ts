@@ -29,6 +29,8 @@ Zasady:
   tam nie wpisuj. "dates": także terminy płatności.
 - "context" opisuje tylko to, co tekst wiąże z tą kwotą lub datą. Nie łącz różnych zdarzeń.
 - Każdą datę przepisz z rokiem z tego samego miejsca, z którego bierzesz "context"; nie zgaduj roku.
+- "dates" to tylko konkretne dni. Sam miesiąc, kwartał albo rok (np. "wrzesień 2025", "I kwartał 2027")
+  to nie data: nie dopisuj dnia i nie wstawiaj go na listę.
 - "organizations" to firmy i instytucje, nie nazwy produktów ani programów.
 - "summary": od 3 do 5 zdań. "keyPoints": od 3 do 7 punktów.
 
