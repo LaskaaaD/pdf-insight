@@ -48,4 +48,5 @@ Znalezione przez agenta sprawdzającego i poprawione:
 
 Testy jednostkowe (Vitest) i test całej ścieżki w przeglądarce, lokalnie, z modelem Claude Haiku.
 Z domyślnym modelem `gpt-6-luna` sprawdzony lokalnie testowy PDF z aneksem (ok. 10 s).
-Wersja wdrożona nie była jeszcze sprawdzona.
+Wersję wdrożoną sprawdził drugi agent (analiza 5-12 s). Znalazł w danych z modelu błędny opis
+daty, niestabilną datę dokumentu i pominięte kary umowne; prompt został po tym doprecyzowany.
