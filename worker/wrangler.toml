@@ -1,0 +1,16 @@
+name = "pdf-insight-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+LLM_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
+LLM_MODEL = "gemini-2.5-flash"
+ALLOWED_ORIGINS = "https://laskaaad.github.io"
+
+# 10 analiz na minutę z jednego adresu IP
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
+
+# Klucz tylko jako sekret: npx wrangler secret put LLM_API_KEY --config worker/wrangler.toml
