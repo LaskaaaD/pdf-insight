@@ -71,3 +71,29 @@ describe('groundFacts', () => {
     expect(result.dates).toHaveLength(3);
   });
 });
+
+describe('zapisy z przeglądu QA4', () => {
+  it('ilość i cena obok siebie to dwie liczby', () => {
+    const numbers = numbersIn(
+      "Poz. 10 1200,00 zł. Faktura 2026 1500,00 PLN. 1,2 Mrd. EUR. 12'300.50 CHF",
+    );
+    for (const n of [10, 1200, 2026, 1500, 1.2e9, 12300.5])
+      expect(numbers.has(n.toFixed(2))).toBe(true);
+  });
+
+  it('daty z "r." bez spacji, z myślnikami, rokiem dwucyfrowym i skrótem miesiąca', () => {
+    const dates = datesIn(
+      '12.03.2026r., 13-03-2026, 14.03.26, 2026.03.15, 16 sty 2026, 03/17/2026',
+    );
+    for (const date of [
+      '2026-03-12',
+      '2026-03-13',
+      '2026-03-14',
+      '2026-03-15',
+      '2026-01-16',
+      '2026-03-17',
+    ]) {
+      expect(dates.has(date)).toBe(true);
+    }
+  });
+});

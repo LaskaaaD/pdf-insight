@@ -33,3 +33,14 @@ describe('summary w schemacie', () => {
     expect(withSummary('A. B jest. C jest. D jest. E jest. F jest. G jest.').success).toBe(false);
   });
 });
+
+describe('streszczenia, których licznik nie może odrzucić (regresja z przeglądu)', () => {
+  it.each([
+    'Umowa zawarta z ABC sp. z o.o. Dotyczy dostaw. Wartość to 10 000 zł.',
+    'Agreement between Acme Inc. Payment is due in 30 days. Term is 12 months.',
+    'Zamawiający: XYZ S.A. Umowa obowiązuje do 2027. Kara wynosi 5%.',
+    'Pierwsze zdanie. drugie małą literą. Trzecie zdanie.',
+  ])('%s', (summary) => {
+    expect(modelOutputSchema.safeParse({ ...sample, summary }).success).toBe(true);
+  });
+});

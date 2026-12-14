@@ -34,6 +34,19 @@ describe('extract: jedna ponowna próba', () => {
     await expect(extract(config, 'tekst', later())).resolves.toEqual(sample);
   });
 
+  it('błąd 5xx i zła odpowiedź zużywają ten sam limit dwóch prób', async () => {
+    const fetch = mockFetch(completion('', 500), completion('{}'), completion(valid));
+    await expect(extract(config, 'tekst', later())).rejects.toThrow('dwa razy');
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('przycina za długie listy zamiast odrzucać analizę', async () => {
+    const many = { ...sample, keywords: Array.from({ length: 40 }, (_, i) => `k${i}`) };
+    mockFetch(completion(JSON.stringify(many)));
+    const result = await extract(config, 'tekst', later());
+    expect(result.keywords).toHaveLength(20);
+  });
+
   it('dwa błędy 5xx kończą się komunikatem o niedostępności', async () => {
     mockFetch(completion('', 503), completion('', 503));
     await expect(extract(config, 'tekst', later())).rejects.toThrow('nie odpowiada');
@@ -75,6 +88,29 @@ describe('analyzeDocument', () => {
       images: [],
     });
     expect(result.document).toMatchObject({ fileName: 'umowa.pdf', pages: 3 });
+  });
+
+  it('usuwa z wyniku kwoty i daty, których nie ma w dokumencie', async () => {
+    const invented = {
+      ...sample,
+      amounts: [
+        { value: 40, currency: 'EUR', context: 'rekompensata' },
+        { value: 400, currency: 'EUR', context: 'zmyślona' },
+      ],
+      dates: [
+        { date: '2031-05-15', context: 'termin' },
+        { date: '2031-01-01', context: 'zmyślona' },
+      ],
+    };
+    mockFetch(completion(JSON.stringify(invented)));
+    const result = await analyzeDocument(config, {
+      fileName: 'a.pdf',
+      pages: 1,
+      text: '[strona 1] Rekompensata 40 EUR, termin 15.05.2031.',
+      images: [],
+    });
+    expect(result.amounts.map((a) => a.value)).toEqual([40]);
+    expect(result.dates.map((d) => d.date)).toEqual(['2031-05-15']);
   });
 
   it('obrazy skanów trafiają do fragmentu z ich znacznikiem', () => {
