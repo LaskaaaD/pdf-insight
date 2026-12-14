@@ -34,6 +34,29 @@ describe('extract: jedna ponowna próba', () => {
     await expect(extract(config, 'tekst', later())).resolves.toEqual(sample);
   });
 
+  it('poprawka zmienia tylko pola z błędami, kwoty z pierwszej odpowiedzi zostają', async () => {
+    // Prawdziwy przypadek: po błędzie w streszczeniu model oddał poprawny JSON bez żadnych kwot.
+    const amounts = [{ value: 40, currency: 'EUR', context: 'rekompensata' }];
+    const dates = [{ date: '2031-05-15', context: 'termin' }];
+    const first = { ...sample, summary: 'Za krótko.', amounts, dates };
+    const fixedSummary = 'Pierwsze zdanie. Drugie zdanie. Trzecie zdanie.';
+    const fixed = { ...sample, summary: fixedSummary, amounts: [], dates: [] };
+    const fetch = mockFetch(completion(JSON.stringify(first)), completion(JSON.stringify(fixed)));
+    const result = await extract(config, 'tekst', later());
+    expect(result.summary).toBe(fixedSummary);
+    expect(result.amounts).toEqual(amounts);
+    expect(result.dates).toEqual(dates);
+    const repair = JSON.stringify(fetch.mock.calls[1]?.[1]?.body);
+    expect(repair).toContain('zachowaj wszystkie kwoty');
+  });
+
+  it('wysyła ustawienia wybrane pomiarem: reasoning_effort low i szybszą obsługę', async () => {
+    const fetch = mockFetch(completion(valid));
+    await extract(config, 'tekst', later());
+    const body = JSON.parse(String(fetch.mock.calls[0]?.[1]?.body)) as Record<string, unknown>;
+    expect(body).toMatchObject({ reasoning_effort: 'low', service_tier: 'priority' });
+  });
+
   it('błąd 5xx i zła odpowiedź zużywają ten sam limit dwóch prób', async () => {
     const fetch = mockFetch(completion('', 500), completion('{}'), completion(valid));
     await expect(extract(config, 'tekst', later())).rejects.toThrow('dwa razy');
