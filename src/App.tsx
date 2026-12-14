@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Analysis } from '../shared/schema';
 import { analyze } from './api/analyze';
 import DropZone from './components/DropZone';
@@ -17,6 +17,12 @@ export default function App() {
   const [state, setState] = useState<State>({ status: 'empty' });
   const [history, setHistory] = useState(loadHistory);
   const busy = state.status === 'loading';
+  const resultRef = useRef<HTMLDivElement>(null);
+
+  // Na telefonie wynik jest poniżej ekranu, więc przewijamy do niego.
+  useEffect(() => {
+    if (state.status === 'done') resultRef.current?.scrollIntoView();
+  }, [state]);
 
   async function run(file: File) {
     const invalid = validateFile(file);
@@ -87,7 +93,7 @@ export default function App() {
           Uwaga: nie odczytano skanów ze stron {state.skippedPages.join(', ')}.
         </p>
       )}
-      {state.status === 'done' && <Result analysis={state.analysis} />}
+      <div ref={resultRef}>{state.status === 'done' && <Result analysis={state.analysis} />}</div>
 
       {history.length > 0 && (
         <section className="history">

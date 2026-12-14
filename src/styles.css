@@ -137,6 +137,7 @@ h3 {
   background: var(--card);
   text-align: center;
   cursor: pointer;
+  min-height: 44px;
 }
 .dropzone.over,
 .dropzone:focus-within {
@@ -171,6 +172,7 @@ button.link {
   color: var(--lime);
   text-decoration: underline;
   text-align: left;
+  overflow-wrap: anywhere;
 }
 button:disabled {
   opacity: 0.6;
@@ -225,6 +227,7 @@ li::marker {
   }
 }
 .history li {
+  align-items: center;
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
