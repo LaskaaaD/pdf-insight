@@ -70,6 +70,7 @@ test('analiza z wyboru pliku: wynik, JSON i pobranie zgodne z wynikiem', async (
   await expect(title).toBeFocused();
   // Tekst z modelu jest tekstem, nie HTML-em.
   await expect(title).toContainText('<script>');
+  await expect(page.getByText(/język: angielski/)).toBeVisible();
   expect(sent[0]?.text).toContain('[strona 1]');
   expect(sent[0]?.text).toContain('INVOICE');
   expect(sent[0]?.images).toEqual([]);

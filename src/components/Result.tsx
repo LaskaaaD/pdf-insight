@@ -1,6 +1,15 @@
 import type { Analysis } from '../../shared/schema';
 import JsonView from './JsonView';
 
+/** Nazwa języka po polsku ("pl" → "polski"); nieznany kod zostaje bez zmian. */
+function languageName(code: string): string {
+  try {
+    return new Intl.DisplayNames(['pl'], { type: 'language' }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
 function List({ title, items }: { title: string; items: string[] }) {
   return (
     <section>
@@ -67,7 +76,8 @@ export default function Result({ analysis }: { analysis: Analysis }) {
           {doc.title ?? doc.fileName}
         </h2>
         <p className="muted">
-          {doc.type} · {doc.pages} str. · język: {doc.language} · data: {doc.date ?? 'brak'}
+          <span className="capitalize">{doc.type}</span> · {doc.pages} str. · język:{' '}
+          {languageName(doc.language)} · data: {doc.date ?? 'brak'}
         </p>
       </header>
       <section>

@@ -132,7 +132,7 @@ h3 {
   align-items: center;
   gap: 8px;
   padding: 36px 16px;
-  border: 1px dashed #555555;
+  border: 1px dashed #7a7a7a;
   border-radius: 4px;
   background: var(--card);
   text-align: center;
@@ -283,4 +283,10 @@ footer {
   .spinner {
     animation: none;
   }
+}
+.capitalize {
+  display: inline-block;
+}
+.capitalize::first-letter {
+  text-transform: uppercase;
 }
