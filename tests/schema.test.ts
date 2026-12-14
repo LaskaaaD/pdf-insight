@@ -26,6 +26,16 @@ describe('schemat odpowiedzi AI', () => {
     expect(parseModelOutput('to nie jest JSON')).toHaveProperty('error');
   });
 
+  it('pomija "kwoty" bez waluty, a nie odrzuca całej analizy', () => {
+    const amounts = [
+      { value: 100, currency: 'PLN', context: 'opłata' },
+      { value: 23, currency: null, context: 'VAT w procentach' },
+      { value: 99.5, currency: '%', context: 'dostępność' },
+    ];
+    const result = parseModelOutput(JSON.stringify({ ...sample, amounts }));
+    expect(result).toHaveProperty('data.amounts', [amounts[0]]);
+  });
+
   it('odrzuca pusty tekst w zapytaniu', () => {
     const request = { fileName: 'a.pdf', pages: 1, text: '   ' };
     expect(analyzeRequestSchema.safeParse(request).success).toBe(false);

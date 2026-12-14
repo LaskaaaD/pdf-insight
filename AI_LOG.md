@@ -43,6 +43,8 @@ Znalezione przez agenta sprawdzającego i poprawione:
 - **Wyłączany model** `gemini-2.5-flash` zastąpiony: aplikacja używa teraz OpenAI `gpt-6-luna`.
 - **Parametr `temperature: 0`.** Nowy model go odrzuca (błąd 400). Usunięty, dodane
   `reasoning_effort: low`.
+- **Procenty w „kwotach”.** Model czasem wpisywał procenty jako kwoty bez waluty i cała analiza
+  była odrzucana. Znalezione w logach Workera; poprawione w prompcie i w walidacji (z testem).
 
 ## Stan testów
 

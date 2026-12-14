@@ -25,7 +25,8 @@ Zasady:
   aktualny i napisz, co się zmieniło. Kwoty i daty sprzed zmiany oznacz w "context".
 - "document.date" to data dokumentu głównego; aneks jej nie zmienia.
 - "amounts": wypisz KAŻDĄ kwotę z dokumentu, także kary umowne, stawki godzinowe, VAT i kwoty brutto
-  z faktur. "dates": także terminy płatności.
+  z faktur. Kwota to tylko pieniądze z walutą: procentów, liczb sztuk i limitów w innych jednostkach
+  tam nie wpisuj. "dates": także terminy płatności.
 - "context" opisuje tylko to, co tekst wiąże z tą kwotą lub datą. Nie łącz różnych zdarzeń.
 - Każdą datę przepisz z rokiem z tego samego miejsca, z którego bierzesz "context"; nie zgaduj roku.
 - "organizations" to firmy i instytucje, nie nazwy produktów ani programów.
@@ -69,6 +70,17 @@ async function complete(config: LlmConfig, messages: Message[]): Promise<string>
   return body.choices?.[0]?.message?.content ?? '';
 }
 
+// Procent albo liczba sztuk wpisana jako "kwota" nie ma waluty. Taki wpis pomijamy,
+// zamiast odrzucać przez niego całą analizę.
+function dropNonMoney(value: unknown): unknown {
+  if (typeof value !== 'object' || value === null || !('amounts' in value)) return value;
+  if (!Array.isArray(value.amounts)) return value;
+  const amounts = value.amounts.filter((a: { currency?: unknown } | null) => {
+    return a?.currency !== null && a?.currency !== '' && a?.currency !== '%';
+  });
+  return { ...value, amounts };
+}
+
 export function parseModelOutput(raw: string): { data: ModelOutput } | { error: string } {
   const json = raw.replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, '');
   let value: unknown;
@@ -77,7 +89,7 @@ export function parseModelOutput(raw: string): { data: ModelOutput } | { error: 
   } catch {
     return { error: 'odpowiedź nie jest poprawnym JSON' };
   }
-  const result = modelOutputSchema.safeParse(value);
+  const result = modelOutputSchema.safeParse(dropNonMoney(value));
   if (result.success) return { data: result.data };
   return {
     error: result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
@@ -110,6 +122,9 @@ export async function extract(
     const raw = await complete(config, messages);
     const parsed = parseModelOutput(raw);
     if ('data' in parsed) return parsed.data;
+    // Do logów Workera trafiają tylko nazwy pól i powód błędu, bez treści dokumentu.
+    // eslint-disable-next-line no-console
+    console.warn('Odrzucona odpowiedź modelu:', parsed.error);
     messages.push(
       { role: 'assistant', content: raw },
       { role: 'user', content: `Popraw JSON. Błędy walidacji: ${parsed.error}` },
