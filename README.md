@@ -146,6 +146,6 @@ fałszywy PDF (w dokumencie z poleceniami jest też podrobiony znacznik strony s
 - Nie ma globalnego limitu kosztów, tylko limit na adres IP. Konto API jest zasilane z góry, bez
   automatycznego doładowania: nadużycie może wyczerpać środki i wyłączyć demo (aplikacja pokazuje
   wtedy komunikat o wyczerpanym budżecie), ale nie wygeneruje kosztów ponad saldo.
-- Bardzo długie dokumenty (kilka fragmentów po 48 000 znaków) są analizowane fragment po
-  fragmencie i mogą przekroczyć limit 100 s.
+- Długie dokumenty są dzielone na fragmenty po 48 000 znaków, analizowane równolegle i scalane.
+  Zmierzone na demo: 115 tys. znaków w 50 s, 187 tys. znaków w 48 s (limit to 100 s).
 - Historia (10 pozycji) zostaje w `localStorage` tej przeglądarki.

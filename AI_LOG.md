@@ -92,6 +92,10 @@ Odbiór końcowy (trzecia runda, niezależni recenzenci i zapisane wyniki modelu
   skanu. Przeglądarka zamienia go teraz na „(strona …”, zanim doda własne znaczniki (test E2E).
 - **Filtr dat usuwał prawdziwe daty** z zakresów („od 1 kwietnia do 30 czerwca 2026”) i ze
   skrótem „sie”. Poprawione, z testami.
+- **Długie dokumenty przekraczały limit czasu.** Fragmenty szły do modelu po kolei: syntetyczny
+  dokument ze 115 tys. znaków trwał 73 s, więc maksymalne 200 tys. przekroczyłoby 100 s. Teraz
+  fragmenty idą równolegle: 115 tys. znaków w 50 s, 187 tys. w 48 s. Test sprawdza, że wszystkie
+  fragmenty startują przed zakończeniem któregokolwiek.
 - **Wyczerpany budżet API** dawał komunikat „spróbuj za chwilę”. Teraz użytkownik widzi, że demo
   jest chwilowo niedostępne.
 - **Odrzucone po sprawdzeniu:** ryzyko limitu CPU Workera przy typowych plikach (umowa z obrazem
@@ -106,12 +110,13 @@ Druga sesja (14.12.2026): 68 testów Vitest, 10 testów Playwright, CI zielone. 
 demo z prawdziwym modelem: faktura EN 5,5 s, dokument ze skanem 5,0 s, umowa ze skanem 27,6 s.
 Bezpośrednio przez Workera: umowa 6 razy (21,5–30,7 s), bez wykonania ukrytej instrukcji.
 
-Odbiór końcowy (commit `2a345bc`): 84 testy Vitest, 11 testów Playwright (API
-podstawione), CI zielone, `npm audit` bez podatności, brak kluczy w historii i w buildzie. Test
-publicznego demo z prawdziwym modelem: faktura 6,6 s, raport 3,4 s, dokument z poleceniami 6,0 s,
-dokument ze skanem 8,1 s, umowa 27,5 s (z tego ok. 1 s odczyt PDF w przeglądarce, ok. 24 s
-odpowiedź modelu); pobrany JSON przeszedł walidację. Zrzuty ekranu przy 360, 390, 768, 1440
-i 1920 px: bez poziomego przewijania.
+Odbiór końcowy: 85 testów Vitest, 11 testów Playwright (API podstawione), CI zielone, `npm audit`
+bez podatności, brak kluczy w historii i w buildzie. Test publicznego demo z prawdziwym modelem
+(commit `2a345bc`): faktura 6,6 s, raport 3,4 s, dokument z poleceniami 6,0 s, dokument ze skanem
+8,1 s, umowa 27,5 s (z tego ok. 1 s odczyt PDF w przeglądarce, ok. 24 s odpowiedź modelu); pobrany
+JSON przeszedł walidację. Po zmianie na równoległe fragmenty (commit `72bba05`): umowa 22,8 s,
+dokumenty ze 115 i 187 tys. znaków 50 s i 48 s. Zrzuty ekranu przy 360, 390, 768, 1440 i 1920 px:
+bez poziomego przewijania.
 
 ## Porównanie ustawień modelu
 
