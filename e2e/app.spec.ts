@@ -162,6 +162,18 @@ for (const width of [360, 390, 768, 1440]) {
 
 test('obsługa klawiaturą: pole pliku i przyciski są osiągalne tabulatorem', async ({ page }) => {
   await stubApi(page);
+  // Ukryte wizualnie pole pliku nadal dostaje fokus z klawiatury, a fokus widać na przycisku.
+  for (let i = 0; i < 6; i += 1) {
+    await page.keyboard.press('Tab');
+    if (
+      await page.evaluate(
+        () => (document.activeElement as HTMLInputElement | null)?.type === 'file',
+      )
+    )
+      break;
+  }
+  expect(await page.evaluate(() => (document.activeElement as HTMLInputElement).type)).toBe('file');
+  await expect(page.locator('.pick')).toHaveCSS('outline-style', 'solid');
   await page.getByLabel(/wybierz plik/).setInputFiles(fixture('invoice-en.pdf'));
   await expect(page.locator('#result-title')).toBeFocused();
   const reached = new Set<string>();

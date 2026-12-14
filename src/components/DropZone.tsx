@@ -27,7 +27,10 @@ export default function DropZone({ disabled, onFile }: Props) {
     >
       <strong>Przeciągnij PDF tutaj</strong>
       <span>albo wybierz plik z dysku (maks. 10 MB)</span>
+      {/* Natywne pole jest ukryte wizualnie (nadal działa z klawiatury), bo jego napisy
+          ("Choose File") zależą od języka przeglądarki. */}
       <input
+        className="visually-hidden"
         type="file"
         accept="application/pdf,.pdf"
         disabled={disabled}
@@ -37,6 +40,9 @@ export default function DropZone({ disabled, onFile }: Props) {
           event.target.value = '';
         }}
       />
+      <span className="pick" aria-hidden="true">
+        Wybierz plik
+      </span>
     </label>
   );
 }
