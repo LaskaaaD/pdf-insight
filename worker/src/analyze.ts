@@ -29,7 +29,7 @@ export async function analyzeDocument(
     const notes = parts
       .map((p, i) => `Fragment ${i + 1}: ${JSON.stringify({ ...p, keywords: [] })}`)
       .join('\n');
-    result = mergeResults(parts, await extract(config, `${OVERVIEW_HINT}\n${notes}`));
+    result = mergeResults(parts, await extract(config, notes, [], OVERVIEW_HINT));
   }
   if (!result) throw new Error('empty document');
 

@@ -9,8 +9,12 @@ export type HistoryEntry = z.infer<typeof entrySchema>;
 
 export function loadHistory(): HistoryEntry[] {
   try {
-    const parsed = z.array(entrySchema).safeParse(JSON.parse(localStorage.getItem(KEY) ?? '[]'));
-    return parsed.success ? parsed.data : [];
+    const stored = z.array(z.unknown()).parse(JSON.parse(localStorage.getItem(KEY) ?? '[]'));
+    // Jeden uszkodzony wpis nie może chować całej historii.
+    return stored.flatMap((item) => {
+      const parsed = entrySchema.safeParse(item);
+      return parsed.success ? [parsed.data] : [];
+    });
   } catch {
     return [];
   }

@@ -1,13 +1,27 @@
-import { getDocument, GlobalWorkerOptions, type PDFPageProxy } from 'pdfjs-dist';
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+// Wersja "legacy" działa też w starszych przeglądarkach.
+import {
+  getDocument,
+  GlobalWorkerOptions,
+  OPS,
+  type PDFPageProxy,
+} from 'pdfjs-dist/legacy/build/pdf.mjs';
+import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import { MAX_IMAGE_CHARS, MAX_SCANNED_PAGES, MAX_TEXT_CHARS } from '../../shared/schema';
 
 GlobalWorkerOptions.workerSrc = workerUrl;
 
 export class PdfError extends Error {}
 
-/** Strona z mniejszą liczbą znaków jest traktowana jak skan. */
-const MIN_PAGE_CHARS = 20;
+/** Poniżej tylu znaków strona z obrazem jest traktowana jak skan (może mieć np. pieczątkę). */
+const SCAN_TEXT_CHARS = 200;
+
+const IMAGE_OPS: number[] = [
+  OPS.paintImageXObject,
+  OPS.paintInlineImageXObject,
+  OPS.paintImageMaskXObject,
+];
+// Tekst zamieniony na krzywe też trzeba obejrzeć jako obraz.
+const DRAW_OPS: number[] = [...IMAGE_OPS, OPS.constructPath, OPS.shadingFill];
 
 export interface PdfContent {
   text: string;
@@ -40,10 +54,13 @@ export async function readPdf(file: File): Promise<PdfContent> {
       const line = content.items
         .map((item) => ('str' in item ? item.str + (item.hasEOL ? '\n' : '') : ''))
         .join('');
-      if (line.trim().length >= MIN_PAGE_CHARS) {
-        pageTexts.push(`[strona ${number}]\n${line.trim()}`);
-        continue;
-      }
+      const pageText = line.trim();
+      if (pageText) pageTexts.push(`[strona ${number}]\n${pageText}`);
+      if (pageText.length >= SCAN_TEXT_CHARS) continue;
+      const { fnArray } = await page.getOperatorList();
+      const needed = pageText ? IMAGE_OPS : DRAW_OPS;
+      // Pustych stron i krótkich stron z samym tekstem nie wysyłamy jako obraz.
+      if (!fnArray.some((op) => needed.includes(op))) continue;
       const image = images.length < MAX_SCANNED_PAGES ? await renderPage(page) : '';
       if (image && image.length <= MAX_IMAGE_CHARS) {
         images.push(image);

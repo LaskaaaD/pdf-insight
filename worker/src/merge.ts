@@ -28,11 +28,12 @@ export function mergeResults(parts: ModelOutput[], overview: ModelOutput): Model
     },
     amounts: unique(
       parts.flatMap((p) => p.amounts),
-      (a) => `${a.value}|${a.currency}`,
+      // Ta sama kwota może znaczyć dwie różne rzeczy (kaucja i kara), więc liczy się też opis.
+      (a) => `${a.value}|${a.currency}|${a.context}`,
     ),
     dates: unique(
       parts.flatMap((p) => p.dates),
-      (d) => d.date,
+      (d) => `${d.date}|${d.context}`,
     ),
     keywords: unique(
       parts.flatMap((p) => p.keywords),

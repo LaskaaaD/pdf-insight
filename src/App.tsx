@@ -9,7 +9,7 @@ import { validateFile } from './lib/validateFile';
 type State =
   | { status: 'empty' }
   | { status: 'loading'; step: string }
-  | { status: 'error'; message: string; file: File }
+  | { status: 'error'; message: string; file?: File }
   | { status: 'done'; analysis: Analysis; skippedPages: number[] };
 
 export default function App() {
@@ -19,7 +19,7 @@ export default function App() {
 
   async function run(file: File) {
     const invalid = validateFile(file);
-    if (invalid) return setState({ status: 'error', message: invalid, file });
+    if (invalid) return setState({ status: 'error', message: invalid });
     try {
       setState({ status: 'loading', step: 'Czytam tekst z PDF...' });
       // pdf.js jest duży, więc ładuje się dopiero przy pierwszym pliku.
@@ -55,9 +55,11 @@ export default function App() {
         {state.status === 'error' && (
           <div className="error" role="alert">
             <p>{state.message}</p>
-            <button type="button" onClick={() => void run(state.file)}>
-              Spróbuj ponownie
-            </button>
+            {state.file && (
+              <button type="button" onClick={() => state.file && void run(state.file)}>
+                Spróbuj ponownie
+              </button>
+            )}
           </div>
         )}
       </div>

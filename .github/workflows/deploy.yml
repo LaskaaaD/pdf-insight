@@ -23,6 +23,8 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - name: Sprawdź adres API
+        run: test -n "${{ vars.VITE_API_URL }}"
       - run: npm ci
       - run: npm run lint
       - run: npm test

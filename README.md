@@ -58,7 +58,7 @@ Utwórz `worker/.dev.vars`:
 ```
 LLM_API_KEY=twój-klucz
 LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
-LLM_MODEL=gemini-2.5-flash
+LLM_MODEL=gemini-3.5-flash-lite
 ALLOWED_ORIGINS=http://localhost:5173
 ```
 
