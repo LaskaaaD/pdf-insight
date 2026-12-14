@@ -5,7 +5,7 @@ import DropZone from './components/DropZone';
 import Flow from './components/Flow';
 import Result from './components/Result';
 import { addToHistory, clearHistory, loadHistory } from './lib/history';
-import { validateFile } from './lib/validateFile';
+import { hasPdfSignature, validateFile } from './lib/validateFile';
 
 type State =
   | { status: 'empty' }
@@ -21,7 +21,10 @@ export default function App() {
 
   // Na telefonie wynik jest poniżej ekranu, więc przewijamy do niego.
   useEffect(() => {
-    if (state.status === 'done') resultRef.current?.scrollIntoView();
+    if (state.status !== 'done') return;
+    resultRef.current?.scrollIntoView();
+    // Czytnik ekranu dostaje informację, że wynik jest gotowy.
+    document.getElementById('result-title')?.focus({ preventScroll: true });
   }, [state]);
 
   async function run(file: File) {
@@ -29,12 +32,15 @@ export default function App() {
     if (invalid) return setState({ status: 'error', message: invalid });
     try {
       setState({ status: 'loading', step: 'reading' });
+      if (!(await hasPdfSignature(file))) {
+        return setState({ status: 'error', message: 'Ten plik nie jest prawdziwym PDF.' });
+      }
       // pdf.js jest duży, więc ładuje się dopiero przy pierwszym pliku.
       const { readPdf } = await import('./lib/pdf');
       const { text, pages, images, skippedPages } = await readPdf(file);
       setState({ status: 'loading', step: 'analyzing' });
       const analysis = await analyze({ fileName: file.name, pages, text, images });
-      setHistory((entries) => addToHistory(entries, analysis));
+      setHistory(addToHistory(history, analysis));
       setState({ status: 'done', analysis, skippedPages });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Coś poszło nie tak.';
@@ -98,6 +104,10 @@ export default function App() {
       {history.length > 0 && (
         <section className="history">
           <h2>Historia (tylko w tej przeglądarce)</h2>
+          <p className="muted">
+            Ostatnie wyniki, razem z danymi z dokumentów, zostają w pamięci tej przeglądarki do
+            wyczyszczenia.
+          </p>
           <ul>
             {history.map((entry) => (
               <li key={entry.id}>
@@ -115,7 +125,12 @@ export default function App() {
               </li>
             ))}
           </ul>
-          <button type="button" className="link" onClick={() => setHistory(clearHistory())}>
+          <button
+            type="button"
+            className="link"
+            disabled={busy}
+            onClick={() => setHistory(clearHistory())}
+          >
             Wyczyść historię
           </button>
         </section>

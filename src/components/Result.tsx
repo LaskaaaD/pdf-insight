@@ -45,8 +45,11 @@ function download(analysis: Analysis) {
   const link = document.createElement('a');
   link.href = url;
   link.download = `${analysis.document.fileName.replace(/\.pdf$/i, '')}.json`;
+  document.body.append(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  // Część przeglądarek zaczyna pobieranie asynchronicznie, więc adres zwalniamy później.
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 export default function Result({ analysis }: { analysis: Analysis }) {
@@ -57,7 +60,9 @@ export default function Result({ analysis }: { analysis: Analysis }) {
   return (
     <article className="card">
       <header>
-        <h2>{doc.title ?? doc.fileName}</h2>
+        <h2 tabIndex={-1} id="result-title">
+          {doc.title ?? doc.fileName}
+        </h2>
         <p className="muted">
           {doc.type} · {doc.pages} str. · język: {doc.language} · data: {doc.date ?? 'brak'}
         </p>

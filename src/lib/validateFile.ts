@@ -8,3 +8,10 @@ export function validateFile(file: Pick<File, 'name' | 'type' | 'size'>): string
   if (file.size > MAX_FILE_BYTES) return 'Plik jest większy niż 10 MB.';
   return null;
 }
+
+/** Prawdziwy PDF ma nagłówek "%PDF-" w pierwszym kilobajcie (zwykle na samym początku). */
+export async function hasPdfSignature(file: Pick<Blob, 'slice'>): Promise<boolean> {
+  const head = new Uint8Array(await file.slice(0, 1024).arrayBuffer());
+  const text = String.fromCharCode(...head);
+  return text.includes('%PDF-');
+}
