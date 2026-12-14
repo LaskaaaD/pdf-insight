@@ -135,8 +135,10 @@ export function datesIn(text: string): Set<string> {
     const month = monthNumber(m[2] ?? '');
     if (month) found.add(iso(Number(m[3]), month, Number(m[1])));
   }
-  // "May 1, 2031"
-  for (const m of text.matchAll(/(\p{L}+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})(?!\d)/gu)) {
+  // "May 1, 2031". Słowo zaczyna się na granicy, inaczej długi ciąg liter kosztuje O(n²).
+  for (const m of text.matchAll(
+    /(?<!\p{L})(\p{L}+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})(?!\d)/gu,
+  )) {
     const month = monthNumber(m[1] ?? '');
     if (month) found.add(iso(Number(m[3]), month, Number(m[2])));
   }
@@ -163,12 +165,10 @@ export function groundFacts(output: ModelOutput, text: string): ModelOutput {
       const value = key(a.value);
       return numbers.has(value) || (fromScan(a.page) && statedNumbers.has(value));
     }),
-    // Gdy w tekście nie rozpoznano żadnej daty (np. nieznany zapis miesięcy), nie filtrujemy.
-    dates:
-      dates.size === 0
-        ? output.dates
-        : output.dates.filter((d) => {
-            return dates.has(d.date) || (fromScan(d.page) && statedDates.has(d.date));
-          }),
+    dates: output.dates.filter((d) => {
+      if (fromScan(d.page)) return dates.has(d.date) || statedDates.has(d.date);
+      // Gdy w tekście nie rozpoznano żadnej daty (np. nieznany zapis miesięcy), nie filtrujemy.
+      return dates.size === 0 || dates.has(d.date);
+    }),
   };
 }

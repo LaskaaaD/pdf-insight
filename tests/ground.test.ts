@@ -137,3 +137,23 @@ describe('zapisy z przeglądu QA4', () => {
     }
   });
 });
+
+describe('poprawki z przeglądu kodu', () => {
+  it('dokument z samych skanów: data ze skanu bez potwierdzenia odpada', () => {
+    const scanOnly = '[strona 1: skan w załączonym obrazie 1]';
+    const output = {
+      ...sample,
+      dates: [
+        { date: '2031-01-01', context: 'niepotwierdzona', page: 1 },
+        { date: '2031-02-03', context: 'bez strony' },
+      ],
+    };
+    expect(groundFacts(output, scanOnly).dates.map((d) => d.date)).toEqual(['2031-02-03']);
+  });
+
+  it('długi ciąg liter nie spowalnia rozpoznawania dat', () => {
+    const start = performance.now();
+    datesIn('a'.repeat(200_000));
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+});
