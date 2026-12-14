@@ -1,4 +1,4 @@
-import type { ModelOutput } from '../../shared/schema';
+import { LIMITS, type ModelOutput } from '../../shared/schema';
 
 function unique<T>(items: T[], key: (item: T) => string): T[] {
   const seen = new Map<string, T>();
@@ -20,21 +20,21 @@ export function mergeResults(parts: ModelOutput[], overview: ModelOutput): Model
       organizations: unique(
         parts.flatMap((p) => p.entities.organizations),
         (name) => name,
-      ),
+      ).slice(0, LIMITS.names),
       people: unique(
         parts.flatMap((p) => p.entities.people),
         (name) => name,
-      ),
+      ).slice(0, LIMITS.names),
     },
     amounts: unique(
       parts.flatMap((p) => p.amounts),
       // Ta sama kwota może znaczyć dwie różne rzeczy (kaucja i kara), więc liczy się też opis.
       (a) => `${a.value}|${a.currency}|${a.context}`,
-    ),
+    ).slice(0, LIMITS.amounts),
     dates: unique(
       parts.flatMap((p) => p.dates),
       (d) => `${d.date}|${d.context}`,
-    ),
+    ).slice(0, LIMITS.dates),
     keywords: unique(
       parts.flatMap((p) => p.keywords),
       (word) => word,

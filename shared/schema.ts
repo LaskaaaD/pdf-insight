@@ -1,9 +1,13 @@
 import { z } from 'zod';
+import { countSentences } from './sentences';
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 export const MAX_TEXT_CHARS = 200_000;
 export const MAX_SCANNED_PAGES = 5;
 export const MAX_IMAGE_CHARS = 1_500_000;
+
+/** Górne limity list w wyniku (ochrona przed rozdętą odpowiedzią modelu). */
+export const LIMITS = { names: 50, amounts: 150, dates: 100, keywords: 20 } as const;
 
 const isoDate = z
   .string()
@@ -13,7 +17,7 @@ const isoDate = z
     return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value);
   }, 'taka data nie istnieje');
 
-const text = z.string().trim().min(1);
+const text = z.string().trim().min(1).max(1000);
 
 /** To, co zwraca model. Nazwy pliku i liczby stron model nie zgaduje. */
 export const modelOutputSchema = z.object({
@@ -23,18 +27,31 @@ export const modelOutputSchema = z.object({
     title: text.nullable(),
     date: isoDate.nullable(),
   }),
-  summary: text,
+  summary: z
+    .string()
+    .trim()
+    .min(1)
+    .max(2000)
+    .refine((value) => {
+      const sentences = countSentences(value);
+      return sentences >= 3 && sentences <= 5;
+    }, 'streszczenie musi mieć od 3 do 5 zdań'),
   keyPoints: z.array(text).min(3).max(7),
-  entities: z.object({ organizations: z.array(text), people: z.array(text) }),
-  amounts: z.array(
-    z.object({
-      value: z.number().finite(),
-      currency: z.string().regex(/^[A-Z]{3}$/, 'kod ISO 4217'),
-      context: text,
-    }),
-  ),
-  dates: z.array(z.object({ date: isoDate, context: text })),
-  keywords: z.array(text),
+  entities: z.object({
+    organizations: z.array(text).max(LIMITS.names),
+    people: z.array(text).max(LIMITS.names),
+  }),
+  amounts: z
+    .array(
+      z.object({
+        value: z.number().finite(),
+        currency: z.string().regex(/^[A-Z]{3}$/, 'kod ISO 4217'),
+        context: text,
+      }),
+    )
+    .max(LIMITS.amounts),
+  dates: z.array(z.object({ date: isoDate, context: text })).max(LIMITS.dates),
+  keywords: z.array(text).max(LIMITS.keywords),
 });
 
 export const analysisSchema = modelOutputSchema.extend({
