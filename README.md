@@ -138,7 +138,9 @@ fałszywy PDF (w dokumencie z poleceniami jest też podrobiony znacznik strony s
 - Faktów ze skanów nie da się sprawdzić z tekstem. Zostają, gdy model wskaże stronę skanu i powtórzy
   tę samą wartość w streszczeniu lub kluczowych punktach; inne fakty ze skanu są usuwane.
 - Skany ponad limit 5 stron są pomijane, aplikacja pokazuje ich numery. Bez OCR w przeglądarce.
-- Długa, 12-stronicowa umowa ze skanem jest analizowana w ok. 22–31 s; typowe dokumenty w 4–10 s.
+- 12-stronicowa umowa ze skanem: ok. 24–27 s (prawie cały czas to odpowiedź modelu); typowe
+  dokumenty 3–10 s. Szybsze ustawienie `reasoning_effort: none` gubiło część kwot, więc zostaje
+  `low` (pomiar w `AI_LOG.md`).
 - Liczba zdań jest liczona heurystycznie (skróty, inicjały, kwoty, daty).
 - Nagłówek `Origin` można sfałszować poza przeglądarką; przed nadużyciem chronią limity.
 - Nie ma globalnego limitu kosztów, tylko limit na adres IP. Konto API jest zasilane z góry, bez

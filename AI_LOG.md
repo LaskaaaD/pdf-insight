@@ -102,12 +102,35 @@ Odbiór końcowy (trzecia runda, niezależni recenzenci i zapisane wyniki modelu
 Pierwsza sesja: testy jednostkowe i test całej ścieżki w przeglądarce, lokalnie, z modelem
 Claude Haiku; potem testowy PDF z modelem `gpt-6-luna` (ok. 10 s).
 
-Druga sesja (14.12.2026): 68 testów Vitest, 10 testów Playwright (API podstawione), CI zielone.
-Test publicznego demo z prawdziwym modelem (`playwright.prod.config.ts`): faktura EN 5,5 s,
-dokument ze skanem 5,0 s, 12-stronicowa umowa ze skanem 27,6 s; pobrany JSON przeszedł walidację.
-Bezpośrednio przez Workera: umowa 6 razy (21,5–30,7 s), bez wykonania ukrytej instrukcji, aneks ze
-skanu rozpoznany za każdym razem. Na PDF z wstrzykniętymi poleceniami (widoczne, białe, fałszywa
-rola systemowa, w tabeli) model nie przyjął fałszywych kwot.
+Druga sesja (14.12.2026): 68 testów Vitest, 10 testów Playwright, CI zielone. Test publicznego
+demo z prawdziwym modelem: faktura EN 5,5 s, dokument ze skanem 5,0 s, umowa ze skanem 27,6 s.
+Bezpośrednio przez Workera: umowa 6 razy (21,5–30,7 s), bez wykonania ukrytej instrukcji.
+
+Odbiór końcowy (commit `2a345bc`): 84 testy Vitest, 11 testów Playwright (API
+podstawione), CI zielone, `npm audit` bez podatności, brak kluczy w historii i w buildzie. Test
+publicznego demo z prawdziwym modelem: faktura 6,6 s, raport 3,4 s, dokument z poleceniami 6,0 s,
+dokument ze skanem 8,1 s, umowa 27,5 s (z tego ok. 1 s odczyt PDF w przeglądarce, ok. 24 s
+odpowiedź modelu); pobrany JSON przeszedł walidację. Zrzuty ekranu przy 360, 390, 768, 1440
+i 1920 px: bez poziomego przewijania.
+
+## Porównanie ustawień modelu
+
+Pomiar na testowej umowie przez publicznego Workera (tymczasowa wersja pomiarowa, po pomiarze
+przywrócona), po 3 analizy na ustawienie `reasoning_effort` modelu `gpt-6-luna`. Każda analiza
+to jedno wywołanie modelu, bez ponownych prób. Koszt liczony z liczby tokenów zwróconej przez API
+i cennika 0,10 USD / 0,50 USD za 1M tokenów wejścia / wyjścia.
+
+| Ustawienie | Czas śr. / maks. | Tokeny wyj. (rozumowanie) | Koszt  | Kwoty / daty  |
+| ---------- | ---------------- | ------------------------- | ------ | ------------- |
+| none       | 20,1 / 21,5 s    | 3 417–4 093 (0)           | 0,0030 | 52–70 / 28–30 |
+| low        | 24,1 / 24,4 s    | 4 467–4 546 (160–336)     | 0,0034 | 66–76 / 29–44 |
+| medium     | 33,6 / 38,6 s    | 5 748–7 176 (1 175–2 439) | 0,0044 | 73–79 / 38–39 |
+
+We wszystkich 9 przebiegach: poprawny typ, język i data dokumentu, aneks odczytany (135
+użytkowników, 13 100 PLN od 2027-04-01), bez ukrytej instrukcji i bez błędnych kwot. `none`
+gubiło część faktów (raz cały harmonogram płatności, dwa razy kapitał spółki albo założenie
+przychodu), `medium` przekraczało 30 s. Zostaje `low`: wolniejsze od `none` o ok. 4 s, ale
+pełniejsze, i stabilnie poniżej 30 s. Celu 20 s nie da się osiągnąć bez utraty danych.
 
 ## Wygląd
 
