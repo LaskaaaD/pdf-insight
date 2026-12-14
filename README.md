@@ -19,7 +19,7 @@ Cloudflare Worker: CORS, limit zapytań i rozmiaru, klucz API w sekretach
   podział na fragmenty → LLM → walidacja Zod (1 ponowienie) → łączenie
         │
         ▼
-API zgodne z OpenAI (domyślnie Gemini)
+API zgodne z OpenAI (domyślnie OpenAI, model gpt-6-luna)
 ```
 
 | Decyzja                                           | Powód                                                                    |
@@ -57,8 +57,8 @@ Utwórz `worker/.dev.vars`:
 
 ```
 LLM_API_KEY=twój-klucz
-LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
-LLM_MODEL=gemini-3.5-flash-lite
+LLM_BASE_URL=https://api.openai.com/v1
+LLM_MODEL=gpt-6-luna
 ALLOWED_ORIGINS=http://localhost:5173
 ```
 

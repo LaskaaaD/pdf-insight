@@ -40,9 +40,12 @@ Znalezione przez agenta sprawdzającego i poprawione:
 - **Skany z pieczątką i puste strony.** O wysłaniu obrazu decyduje teraz zawartość strony,
   a nie tylko liczba znaków.
 - **Stałe znaczniki dokumentu** dało się obejść. Teraz są losowe.
-- **Wyłączany model** `gemini-2.5-flash` zastąpiony przez `gemini-3.5-flash-lite`.
+- **Wyłączany model** `gemini-2.5-flash` zastąpiony: aplikacja używa teraz OpenAI `gpt-6-luna`.
+- **Parametr `temperature: 0`.** Nowy model go odrzuca (błąd 400). Usunięty, dodane
+  `reasoning_effort: low`.
 
 ## Stan testów
 
 Testy jednostkowe (Vitest) i test całej ścieżki w przeglądarce, lokalnie, z modelem Claude Haiku.
-Z domyślnym modelem Gemini aplikacja nie była jeszcze sprawdzona.
+Z domyślnym modelem `gpt-6-luna` sprawdzony lokalnie testowy PDF z aneksem (ok. 10 s).
+Wersja wdrożona nie była jeszcze sprawdzona.

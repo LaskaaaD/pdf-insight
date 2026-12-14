@@ -46,7 +46,8 @@ async function complete(config: LlmConfig, messages: Message[]): Promise<string>
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.apiKey}` },
     body: JSON.stringify({
       model: config.model,
-      temperature: 0,
+      // Małe modele rozumujące OpenAI nie przyjmują temperature; low skraca czas i koszt.
+      reasoning_effort: 'low',
       response_format: { type: 'json_object' },
       messages,
     }),
