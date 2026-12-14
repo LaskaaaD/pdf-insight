@@ -58,6 +58,8 @@ Zasady:
 - "dates" to tylko konkretne dni. Sam miesiąc, kwartał albo rok (np. "wrzesień 2025", "I kwartał 2027")
   to nie data: nie dopisuj dnia i nie wstawiaj go na listę. Nie wyliczaj dat z opisów typu
   "14 dni od podpisania".
+- "page" w "amounts" i "dates": numer strony z oznaczenia [strona N], z której pochodzi wartość
+  (także strony-skanu z obrazu). Kwoty i daty przepisuj dokładnie tak, jak są zapisane.
 - "organizations" to firmy i instytucje, nie nazwy produktów ani programów.
 - "summary": od 3 do 5 pełnych zdań, każde zakończone kropką. "keyPoints": od 3 do 7 punktów.
   Przy bardzo krótkim dokumencie trzymaj się tych liczb, ale nie dodawaj faktów spoza tekstu.
@@ -65,7 +67,8 @@ Zasady:
 Kształt odpowiedzi:
 {"document":{"language":"pl","type":"faktura|umowa|oferta|raport|inne","title":null,"date":null},
 "summary":"","keyPoints":[""],"entities":{"organizations":[],"people":[]},
-"amounts":[{"value":0,"currency":"PLN","context":""}],"dates":[{"date":"2026-01-31","context":""}],
+"amounts":[{"value":0,"currency":"PLN","context":"","page":1}],
+"dates":[{"date":"2026-01-31","context":"","page":1}],
 "keywords":[]}`;
 
 interface Message {

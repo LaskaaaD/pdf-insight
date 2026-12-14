@@ -19,6 +19,9 @@ const isoDate = z
 
 const text = z.string().trim().min(1).max(1000);
 
+/** Strona źródłowa faktu (z oznaczeń [strona N]); pole dodane ponad schemat z briefu. */
+const page = z.number().int().positive().nullable().optional();
+
 /** To, co zwraca model. Nazwy pliku i liczby stron model nie zgaduje. */
 export const modelOutputSchema = z.object({
   document: z.object({
@@ -47,10 +50,11 @@ export const modelOutputSchema = z.object({
         value: z.number().finite(),
         currency: z.string().regex(/^[A-Z]{3}$/, 'kod ISO 4217'),
         context: text,
+        page,
       }),
     )
     .max(LIMITS.amounts),
-  dates: z.array(z.object({ date: isoDate, context: text })).max(LIMITS.dates),
+  dates: z.array(z.object({ date: isoDate, context: text, page })).max(LIMITS.dates),
   keywords: z.array(text).max(LIMITS.keywords),
 });
 

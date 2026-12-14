@@ -5,6 +5,7 @@ import {
   type ParsedRequest,
 } from '../../shared/schema';
 import { splitIntoChunks } from './chunk';
+import { groundFacts } from './ground';
 import { extract, type LlmConfig } from './llm';
 import { mergeResults } from './merge';
 
@@ -49,7 +50,9 @@ export async function analyzeDocument(
   const parts: ModelOutput[] = [];
   // Po kolei, a nie równolegle: darmowe plany API mają niski limit zapytań na minutę.
   for (const [index, chunk] of chunks.entries()) {
-    parts.push(await extract(config, chunk, deadline, images[index]));
+    const part = await extract(config, chunk, deadline, images[index]);
+    // Kwoty i daty, których nie ma w tekście tego fragmentu (ani na skanie), odpadają.
+    parts.push(groundFacts(part, chunk));
   }
 
   let [result] = parts;

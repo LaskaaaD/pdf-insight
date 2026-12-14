@@ -39,6 +39,9 @@ function Rows({ title, rows }: { title: string; rows: { value: string; context: 
   );
 }
 
+const withPage = (context: string, page?: number | null) =>
+  page ? `${context} (str. ${page})` : context;
+
 function download(analysis: Analysis) {
   const blob = new Blob([JSON.stringify(analysis, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -76,12 +79,12 @@ export default function Result({ analysis }: { analysis: Analysis }) {
         title="Kwoty"
         rows={analysis.amounts.map((a) => ({
           value: money(a.value, a.currency),
-          context: a.context,
+          context: withPage(a.context, a.page),
         }))}
       />
       <Rows
         title="Daty"
-        rows={analysis.dates.map((d) => ({ value: d.date, context: d.context }))}
+        rows={analysis.dates.map((d) => ({ value: d.date, context: withPage(d.context, d.page) }))}
       />
       <List title="Organizacje" items={entities.organizations} />
       <List title="Osoby" items={entities.people} />
