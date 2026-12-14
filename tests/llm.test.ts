@@ -50,6 +50,41 @@ describe('extract: jedna ponowna próba', () => {
     expect(repair).toContain('zachowaj wszystkie kwoty');
   });
 
+  it('błąd w jednej kwocie: zostają poprawne kwoty z pierwszej odpowiedzi', async () => {
+    const good = { value: 100, currency: 'PLN', context: 'netto' };
+    const first = { ...sample, amounts: [good, { value: 5, currency: 'zł', context: 'x' }] };
+    const fixed = { ...sample, amounts: [] };
+    mockFetch(completion(JSON.stringify(first)), completion(JSON.stringify(fixed)));
+    const result = await extract(config, 'tekst', later());
+    expect(result.amounts).toEqual([good]);
+  });
+
+  it('pełniejsza poprawka listy wygrywa z pierwszą odpowiedzią', async () => {
+    const good = { value: 100, currency: 'PLN', context: 'netto' };
+    const fixedAmount = { value: 5, currency: 'PLN', context: 'opłata' };
+    const first = { ...sample, amounts: [good, { value: 5, currency: 'zł', context: 'x' }] };
+    const fixed = { ...sample, amounts: [good, fixedAmount] };
+    mockFetch(completion(JSON.stringify(first)), completion(JSON.stringify(fixed)));
+    const result = await extract(config, 'tekst', later());
+    expect(result.amounts).toEqual([good, fixedAmount]);
+  });
+
+  it('błąd zagnieżdżony podmienia całe pole, reszta zostaje z pierwszej odpowiedzi', async () => {
+    const amounts = [{ value: 7, currency: 'EUR', context: 'opłata' }];
+    const first = { ...sample, amounts, entities: { organizations: [''], people: [] } };
+    const entities = { organizations: ['Firma'], people: [] };
+    const fixed = { ...sample, amounts: [], entities };
+    mockFetch(completion(JSON.stringify(first)), completion(JSON.stringify(fixed)));
+    const result = await extract(config, 'tekst', later());
+    expect(result.entities).toEqual(entities);
+    expect(result.amounts).toEqual(amounts);
+  });
+
+  it('pierwsza odpowiedź nie jest obiektem: używana jest cała poprawka', async () => {
+    mockFetch(completion('[1, 2]'), completion(valid));
+    expect(await extract(config, 'tekst', later())).toEqual(sample);
+  });
+
   it('wysyła reasoning_effort low, a service_tier tylko gdy jest ustawiony', async () => {
     const body = (fetch: ReturnType<typeof mockFetch>) =>
       JSON.parse(String(fetch.mock.calls[0]?.[1]?.body)) as Record<string, unknown>;

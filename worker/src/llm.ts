@@ -191,7 +191,17 @@ export function parseModelOutput(raw: string): { data: ModelOutput } | Rejected 
 function keepValidFields(first: Rejected, fixed: ModelOutput): ModelOutput {
   if (!first.value || !first.invalidKeys || first.invalidKeys.includes('')) return fixed;
   const merged: Record<string, unknown> = { ...first.value };
-  for (const key of first.invalidKeys) merged[key] = fixed[key as keyof ModelOutput];
+  for (const key of first.invalidKeys) {
+    merged[key] = fixed[key as keyof ModelOutput];
+    // Błąd w jednej kwocie lub dacie nie może skończyć się listą krótszą niż poprawne pozycje
+    // z pierwszej odpowiedzi.
+    if (key === 'amounts' || key === 'dates') {
+      const item = modelOutputSchema.shape[key].element;
+      const original: unknown[] = Array.isArray(first.value[key]) ? first.value[key] : [];
+      const valid = original.filter((entry) => item.safeParse(entry).success);
+      if (valid.length > fixed[key].length) merged[key] = valid;
+    }
+  }
   const result = modelOutputSchema.safeParse(merged);
   return result.success ? result.data : fixed;
 }
