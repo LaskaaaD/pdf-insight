@@ -15,7 +15,13 @@ export interface Env {
   ALLOWED_ORIGINS: string;
   /** Commit, z którego wdrożono Workera (ustawiany przy deployu). */
   GIT_SHA?: string;
-  RATE_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> };
+  RATE_LIMITER?: Limiter;
+  /** Wspólny limit dla wszystkich adresów: chroni budżet przed zapytaniami z wielu IP. */
+  GLOBAL_LIMITER?: Limiter;
+}
+
+interface Limiter {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
 }
 
 // Zapas na polskie znaki (do 3 bajtów w UTF-8) i opakowanie JSON.
@@ -55,10 +61,15 @@ export default {
     }
 
     // Bez limitera nie wpuszczamy nikogo do płatnego API.
-    if (!env.RATE_LIMITER) return reply(503, { error: 'Usługa jest chwilowo niedostępna.' }, cors);
+    if (!env.RATE_LIMITER || !env.GLOBAL_LIMITER) {
+      return reply(503, { error: 'Usługa jest chwilowo niedostępna.' }, cors);
+    }
     const ip = request.headers.get('CF-Connecting-IP') ?? 'local';
     if (!(await env.RATE_LIMITER.limit({ key: ip })).success) {
       return reply(429, { error: 'Za dużo zapytań. Poczekaj minutę.' }, cors);
+    }
+    if (!(await env.GLOBAL_LIMITER.limit({ key: 'all' })).success) {
+      return reply(429, { error: 'Demo ma teraz zbyt wiele zapytań. Spróbuj za minutę.' }, cors);
     }
 
     const tooLarge = () => reply(413, { error: 'Dokument jest za duży.' }, cors);

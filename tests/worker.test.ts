@@ -13,6 +13,7 @@ function env(allowed = true, overrides: Partial<Env> = {}): Env {
     LLM_MODEL: 'm',
     ALLOWED_ORIGINS: `${ORIGIN}, `,
     RATE_LIMITER: { limit: async () => ({ success: allowed }) },
+    GLOBAL_LIMITER: { limit: async () => ({ success: true }) },
     ...overrides,
   };
 }
@@ -61,6 +62,26 @@ describe('Worker /api/analyze', () => {
     expect((await worker.fetch(post(request), env(false))).status).toBe(429);
     const noLimiter = env(true, { RATE_LIMITER: undefined });
     expect((await worker.fetch(post(request), noLimiter)).status).toBe(503);
+  });
+
+  it('wspólny limit dla wszystkich IP blokuje przed wywołaniem AI', async () => {
+    const fetch = mockFetch();
+    const keys: string[] = [];
+    const busy = env(true, {
+      GLOBAL_LIMITER: {
+        limit: async ({ key }) => {
+          keys.push(key);
+          return { success: false };
+        },
+      },
+    });
+    const response = await worker.fetch(post(request), busy);
+    expect(response.status).toBe(429);
+    expect(await response.text()).toContain('zbyt wiele zapytań');
+    expect(keys).toEqual(['all']);
+    expect(fetch).not.toHaveBeenCalled();
+    const noGlobal = env(true, { GLOBAL_LIMITER: undefined });
+    expect((await worker.fetch(post(request), noGlobal)).status).toBe(503);
   });
 
   it('zwraca zwalidowany wynik z nazwą pliku z zapytania', async () => {
