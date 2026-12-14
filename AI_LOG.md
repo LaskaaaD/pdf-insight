@@ -113,7 +113,7 @@ Druga sesja (14.12.2026): 68 testów Vitest, 10 testów Playwright, CI zielone. 
 demo z prawdziwym modelem: faktura EN 5,5 s, dokument ze skanem 5,0 s, umowa ze skanem 27,6 s.
 Bezpośrednio przez Workera: umowa 6 razy (21,5–30,7 s), bez wykonania ukrytej instrukcji.
 
-Odbiór końcowy: 87 testów Vitest, 11 testów Playwright (API podstawione), CI zielone, `npm audit`
+Odbiór końcowy: 91 testów Vitest, 11 testów Playwright (API podstawione), CI zielone, `npm audit`
 bez podatności, brak kluczy w historii i w buildzie. Test publicznego demo z prawdziwym modelem
 (commit `2a345bc`): faktura 6,6 s, raport 3,4 s, dokument z poleceniami 6,0 s, dokument ze skanem
 8,1 s, umowa 27,5 s (z tego ok. 1 s odczyt PDF w przeglądarce, ok. 24 s odpowiedź modelu); pobrany
