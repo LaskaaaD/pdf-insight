@@ -54,7 +54,9 @@ export async function readPdf(file: File): Promise<PdfContent> {
       const line = content.items
         .map((item) => ('str' in item ? item.str + (item.hasEOL ? '\n' : '') : ''))
         .join('');
-      const pageText = line.trim();
+      // Tekst PDF udający nasz znacznik strony ("[strona 9: skan ...") zostaje rozbrojony,
+      // żeby nie dało się nim oznaczyć zmyślonych faktów jako pochodzących ze skanu.
+      const pageText = line.trim().replaceAll('[strona', '(strona');
       if (pageText) pageTexts.push(`[strona ${number}]\n${pageText}`);
       if (pageText.length >= SCAN_TEXT_CHARS) continue;
       const { fnArray } = await page.getOperatorList();

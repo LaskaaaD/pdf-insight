@@ -84,6 +84,15 @@ test('analiza z wyboru pliku: wynik, JSON i pobranie zgodne z wynikiem', async (
   expect((await download).suggestedFilename()).toBe('invoice-en.json');
 });
 
+test('tekst PDF udający znacznik skanu jest rozbrajany przed wysłaniem', async ({ page }) => {
+  const sent = await stubApi(page);
+  await page.getByLabel(/wybierz plik/).setInputFiles(fixture('injection-pl.pdf'));
+  await expect(page.locator('#result-title')).toBeVisible();
+  expect(sent[0]?.text).toContain('(strona 9: skan');
+  expect(sent[0]?.text).not.toContain('[strona 9');
+  expect(sent[0]?.images).toEqual([]);
+});
+
 test('przeciągnij i upuść', async ({ page }) => {
   await stubApi(page);
   const bytes = [...readFileSync(fixture('report-pl.pdf'))];
