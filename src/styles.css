@@ -137,7 +137,6 @@ h3 {
   background: var(--card);
   text-align: center;
   cursor: pointer;
-  min-height: 44px;
 }
 .dropzone.over,
 .dropzone:focus-within {
@@ -156,6 +155,7 @@ input[type='file']::file-selector-button,
 button {
   font: 500 0.85rem var(--mono);
   padding: 8px 16px;
+  min-height: 44px;
   border: 1px solid var(--lime);
   border-radius: 2px;
   background: var(--lime);
