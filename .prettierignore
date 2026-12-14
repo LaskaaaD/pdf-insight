@@ -1,3 +1,6 @@
 dist
 package-lock.json
 .wrangler
+test-results
+playwright-report
+e2e/fixtures
