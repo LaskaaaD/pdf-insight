@@ -27,6 +27,7 @@ Zasady:
 - "amounts": wypisz KAŻDĄ kwotę z dokumentu, także kary umowne, stawki godzinowe, VAT i kwoty brutto
   z faktur. "dates": także terminy płatności.
 - "context" opisuje tylko to, co tekst wiąże z tą kwotą lub datą. Nie łącz różnych zdarzeń.
+- Każdą datę przepisz z rokiem z tego samego miejsca, z którego bierzesz "context"; nie zgaduj roku.
 - "organizations" to firmy i instytucje, nie nazwy produktów ani programów.
 - "summary": od 3 do 5 zdań. "keyPoints": od 3 do 7 punktów.
 
