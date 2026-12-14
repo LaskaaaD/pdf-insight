@@ -60,6 +60,15 @@ describe('extract: jedna ponowna próba', () => {
     await expect(extract(config, 'tekst', later())).rejects.toBeInstanceOf(LlmError);
   });
 
+  it('wyczerpany budżet u dostawcy daje jasny komunikat', async () => {
+    const quota = { error: { code: 'insufficient_quota', type: 'insufficient_quota' } };
+    mockFetch(new Response(JSON.stringify(quota), { status: 429 }));
+    await expect(extract(config, 'tekst', later())).rejects.toMatchObject({
+      status: 503,
+      message: expect.stringContaining('wyczerpał się budżet'),
+    });
+  });
+
   it('po upływie limitu całej analizy zwraca 504 bez wywołania modelu', async () => {
     const fetch = mockFetch(completion(valid));
     const expired = AbortSignal.abort();

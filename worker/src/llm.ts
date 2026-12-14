@@ -104,6 +104,12 @@ async function complete(
     throw new TransientError('timeout or network error');
   }
   if (response.status === 429) {
+    // OpenAI zwraca 429 także wtedy, gdy skończyły się środki na koncie: wtedy ponawianie
+    // "za chwilę" nic nie da i trzeba to powiedzieć wprost.
+    const detail = await response.text().catch(() => '');
+    if (detail.includes('insufficient_quota')) {
+      throw new LlmError('Demo jest chwilowo niedostępne: wyczerpał się budżet API AI.', 503);
+    }
     throw new LlmError('Limit API AI został wyczerpany. Spróbuj za chwilę.', 503);
   }
   if (response.status >= 500) throw new TransientError(`upstream ${response.status}`);
