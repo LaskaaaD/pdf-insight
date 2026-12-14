@@ -11,7 +11,7 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "deploy:api": "wrangler deploy --config worker/wrangler.toml"
+    "deploy:api": "node scripts/deploy-api.mjs"
   },
   "dependencies": {
     "@fontsource/archivo-black": "^5.3.1",
