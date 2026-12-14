@@ -24,15 +24,15 @@ Cloudflare Worker: CORS, limit zapytań, limit rozmiaru, klucz API w sekretach
 API zgodne z OpenAI (domyślnie OpenAI, model gpt-6-luna)
 ```
 
-| Decyzja                                     | Powód                                                                            |
-| ------------------------------------------- | -------------------------------------------------------------------------------- |
-| PDF czytany w przeglądarce                  | Do serwera trafia tekst, nie cały plik: mniej danych i mniejszy koszt.           |
-| Wspólny schemat Zod (`shared/`)             | Ta sama definicja waliduje odpowiedź modelu w Workerze i wynik w przeglądarce.   |
-| Nazwa pliku i liczba stron spoza modelu     | Model nie może ich zmyślić.                                                      |
-| Kontrola faktów (`worker/src/ground.ts`)    | Kwota lub data, której nie ma w tekście dokumentu, jest usuwana (wyjątek: skan). |
-| Listy z fragmentów łączone w kodzie         | Końcowe wywołanie modelu nie może zgubić ani dopisać kwot i dat.                 |
-| Skany jako obrazy dla modelu, nie Tesseract | Brak dużego modelu OCR w przeglądarce; model z obsługą obrazów czyta aneksy.     |
-| Dostawca AI w zmiennych środowiskowych      | Zmiana dostawcy lub modelu bez zmian w kodzie.                                   |
+| Decyzja                                     | Powód                                                                                                |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| PDF czytany w przeglądarce                  | Do serwera trafia tekst, nie cały plik: mniej danych i mniejszy koszt.                               |
+| Wspólny schemat Zod (`shared/`)             | Ta sama definicja waliduje odpowiedź modelu w Workerze i wynik w przeglądarce.                       |
+| Nazwa pliku i liczba stron spoza modelu     | Model nie może ich zmyślić.                                                                          |
+| Kontrola faktów (`worker/src/ground.ts`)    | Kwota lub data spoza tekstu dokumentu jest usuwana; fakt ze skanu musi się powtórzyć w streszczeniu. |
+| Listy z fragmentów łączone w kodzie         | Końcowe wywołanie modelu nie może zgubić ani dopisać kwot i dat.                                     |
+| Skany jako obrazy dla modelu, nie Tesseract | Brak dużego modelu OCR w przeglądarce; model z obsługą obrazów czyta aneksy.                         |
+| Dostawca AI w zmiennych środowiskowych      | Zmiana dostawcy lub modelu bez zmian w kodzie.                                                       |
 
 ## Format wyniku
 
@@ -108,13 +108,15 @@ npm run dev       # terminal 2: aplikacja na :5173
 npm run lint        # ESLint + Prettier
 npx tsc -b          # TypeScript strict
 npm test            # Vitest: schemat, licznik zdań, kontrola faktów, retry, handler Workera, klient
+npx playwright install chromium   # raz, przeglądarka dla testów E2E
 npm run test:e2e    # Playwright na zbudowanej aplikacji; API AI podstawione, PDF-y syntetyczne
 npx playwright test --config playwright.prod.config.ts   # test publicznego demo z prawdziwym AI
 ```
 
-PDF-y testowe w `e2e/fixtures` tworzy `scripts/make-fixtures.py` (PyMuPDF): faktura po
+PDF-y testowe w `e2e/fixtures` są w repozytorium. Odtwarza je `scripts/make-fixtures.py`
+(Python i `pip install pymupdf`, potrzebne tylko do zmiany plików): faktura po
 angielsku, raport bez kwot, dokument z wstrzykniętymi poleceniami, dokument ze skanem i
-fałszywy PDF. CI uruchamia lint, testy jednostkowe, E2E i build przed publikacją.
+fałszywy PDF (w dokumencie z poleceniami jest też podrobiony znacznik strony skanu). CI uruchamia lint, testy jednostkowe, E2E i build przed publikacją.
 
 ## Wdrożenie
 
@@ -130,11 +132,18 @@ fałszywy PDF. CI uruchamia lint, testy jednostkowe, E2E i build przed publikacj
 - Model może się pomylić. Kontrola faktów usuwa kwoty i daty spoza tekstu, ale nie sprawdza
   opisów (`context`), streszczenia ani tego, czy kwota została dobrze zinterpretowana.
 - Kontrola faktów może usunąć prawdziwą kwotę zapisaną nietypowo (np. słownie). Daty rozpoznaje
-  w zapisach liczbowych oraz z nazwą miesiąca po polsku, angielsku, niemiecku i francusku; dla
+  w zapisach liczbowych, z nazwą miesiąca po polsku, angielsku, niemiecku i francusku oraz w
+  zakresach („od 1 kwietnia do 30 czerwca 2026”); dla
   innych zapisów dat nie filtruje.
-- Faktów ze skanów nie da się sprawdzić z tekstem; zostają, jeśli model wskaże stronę skanu.
+- Faktów ze skanów nie da się sprawdzić z tekstem. Zostają, gdy model wskaże stronę skanu i powtórzy
+  tę samą wartość w streszczeniu lub kluczowych punktach; inne fakty ze skanu są usuwane.
 - Skany ponad limit 5 stron są pomijane, aplikacja pokazuje ich numery. Bez OCR w przeglądarce.
 - Długa, 12-stronicowa umowa ze skanem jest analizowana w ok. 22–31 s; typowe dokumenty w 4–10 s.
 - Liczba zdań jest liczona heurystycznie (skróty, inicjały, kwoty, daty).
 - Nagłówek `Origin` można sfałszować poza przeglądarką; przed nadużyciem chronią limity.
+- Nie ma globalnego limitu kosztów, tylko limit na adres IP. Konto API jest zasilane z góry, bez
+  automatycznego doładowania: nadużycie może wyczerpać środki i wyłączyć demo (aplikacja pokazuje
+  wtedy komunikat o wyczerpanym budżecie), ale nie wygeneruje kosztów ponad saldo.
+- Bardzo długie dokumenty (kilka fragmentów po 48 000 znaków) są analizowane fragment po
+  fragmencie i mogą przekroczyć limit 100 s.
 - Historia (10 pozycji) zostaje w `localStorage` tej przeglądarki.
