@@ -2,12 +2,25 @@ import type { ModelOutput } from '../../shared/schema';
 
 /**
  * Sprawdzenie faktów w kodzie: kwota lub data, której nie ma w tekście dokumentu, jest
- * usuwana. Wyjątek: fakt przypisany przez model do strony, która była skanem (jej treść
- * zna tylko model). Zod sprawdza kształt danych, a to sprawdza, czy liczby nie są zmyślone.
+ * usuwana. Strona będąca skanem nie ma tekstu, więc fakt przypisany do niej zostaje tylko wtedy,
+ * gdy model powtórzył tę samą wartość w streszczeniu lub kluczowych punktach (błędnie odczytana
+ * liczba zwykle się nie zgadza). Zod sprawdza kształt danych, a to sprawdza, czy liczby nie są
+ * zmyślone.
  */
 
 const MULTIPLIERS: Record<string, number> = {
   tys: 1e3,
+  tysiąc: 1e3,
+  tysiące: 1e3,
+  tysięcy: 1e3,
+  milion: 1e6,
+  miliona: 1e6,
+  miliony: 1e6,
+  milionów: 1e6,
+  miliard: 1e9,
+  miliarda: 1e9,
+  miliardy: 1e9,
+  miliardów: 1e9,
   thousand: 1e3,
   k: 1e3,
   mln: 1e6,
@@ -80,7 +93,7 @@ const MONTHS: [RegExp, number][] = [
   [/^(maj|may|mai)/, 5],
   [/^(cze|jun|juin)/, 6],
   [/^(lip|jul|juil)/, 7],
-  [/^(sier|aug|aoû|aou)/, 8],
+  [/^(sie$|sier|aug|aoû|aou)/, 8],
   [/^(wrz|sep)/, 9],
   [/^(paź|paz|oct|okt)/, 10],
   [/^(lis|nov)/, 11],
@@ -115,6 +128,13 @@ export function datesIn(text: string): Set<string> {
     const month = monthNumber(m[2] ?? '');
     if (month) found.add(iso(Number(m[3]), month, Number(m[1])));
   }
+  // Zakres "od 1 kwietnia do 30 czerwca 2026": rok jest zapisany tylko raz, po drugiej dacie.
+  // Dzień z nazwą miesiąca bez roku dostaje najbliższy rok zapisany w ciągu 40 znaków dalej.
+  const dayMonth = /(?<!\d)(\d{1,2})\.?\s+(\p{L}+)(?=[\s\S]{0,40}?(?<!\d)((?:19|20)\d{2})(?!\d))/gu;
+  for (const m of text.matchAll(dayMonth)) {
+    const month = monthNumber(m[2] ?? '');
+    if (month) found.add(iso(Number(m[3]), month, Number(m[1])));
+  }
   // "May 1, 2031"
   for (const m of text.matchAll(/(\p{L}+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})(?!\d)/gu)) {
     const month = monthNumber(m[1] ?? '');
@@ -133,13 +153,22 @@ export function groundFacts(output: ModelOutput, text: string): ModelOutput {
   const dates = datesIn(text);
   const scans = scannedPages(text);
   const fromScan = (page: number | null | undefined) => page != null && scans.has(page);
+  // Co model sam napisał w streszczeniu i punktach: potwierdzenie faktów ze skanów.
+  const stated = [output.summary, ...output.keyPoints].join('\n');
+  const statedNumbers = numbersIn(stated);
+  const statedDates = datesIn(stated);
   return {
     ...output,
-    amounts: output.amounts.filter((a) => numbers.has(key(a.value)) || fromScan(a.page)),
+    amounts: output.amounts.filter((a) => {
+      const value = key(a.value);
+      return numbers.has(value) || (fromScan(a.page) && statedNumbers.has(value));
+    }),
     // Gdy w tekście nie rozpoznano żadnej daty (np. nieznany zapis miesięcy), nie filtrujemy.
     dates:
       dates.size === 0
         ? output.dates
-        : output.dates.filter((d) => dates.has(d.date) || fromScan(d.page)),
+        : output.dates.filter((d) => {
+            return dates.has(d.date) || (fromScan(d.page) && statedDates.has(d.date));
+          }),
   };
 }

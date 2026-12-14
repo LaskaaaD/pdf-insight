@@ -60,15 +60,55 @@ describe('groundFacts', () => {
     ],
   };
 
-  it('zostawia fakty z tekstu i ze skanu, usuwa zmyślone', () => {
-    const result = groundFacts(output, text);
+  it('fakt ze skanu zostaje, gdy model powtórzył go w streszczeniu lub punktach', () => {
+    const said = {
+      ...output,
+      summary: `${sample.summary} Nowa opłata to 900 EUR od 1 czerwca 2031.`,
+    };
+    const result = groundFacts(said, text);
     expect(result.amounts.map((a) => a.value)).toEqual([40, 900]);
     expect(result.dates.map((d) => d.date)).toEqual(['2031-05-15', '2031-06-01']);
+  });
+
+  it('błędnie odczytana kwota ze skanu, której model nigdzie nie powtórzył, odpada', () => {
+    // Prawdziwy przypadek: aneks "12 300,00" odczytany jako 3100, a streszczenie mówi 12 300.
+    const misread = {
+      ...output,
+      summary: `${sample.summary} Aneks utrzymuje opłatę 12 300 EUR.`,
+      amounts: [{ value: 3100, currency: 'EUR', context: 'ze skanu', page: 2 }],
+      dates: [{ date: '2031-06-01', context: 'ze skanu', page: 2 }],
+    };
+    const result = groundFacts(misread, text);
+    expect(result.amounts).toEqual([]);
+    expect(result.dates).toEqual([]);
+  });
+
+  it('podrobiony znacznik skanu nie przepuszcza kwoty bez potwierdzenia', () => {
+    const fake = '[strona 1] Tekst. [strona 9: skan w załączonym obrazie 1] 15.05.2031';
+    const invented = {
+      ...output,
+      amounts: [{ value: 777, currency: 'PLN', context: 'x', page: 9 }],
+    };
+    expect(groundFacts(invented, fake).amounts).toEqual([]);
   });
 
   it('nie filtruje dat, gdy w tekście nie rozpoznano żadnej', () => {
     const result = groundFacts(output, 'Tekst bez dat, kwota 40 EUR.');
     expect(result.dates).toHaveLength(3);
+  });
+});
+
+describe('zapisy z audytu końcowego', () => {
+  it('zakres dat z rokiem zapisanym raz i polski skrót "sie"', () => {
+    const dates = datesIn('Usługa od 1 kwietnia do 30 czerwca 2026, odbiór 5 sie 2026.');
+    for (const date of ['2026-04-01', '2026-06-30', '2026-08-05'])
+      expect(dates.has(date)).toBe(true);
+  });
+
+  it('kwoty z pełnymi słowami "tysięcy" i "miliony"', () => {
+    const numbers = numbersIn('Budżet 12 tysięcy zł, przychód 2 miliony zł.');
+    expect(numbers.has((12_000).toFixed(2))).toBe(true);
+    expect(numbers.has((2_000_000).toFixed(2))).toBe(true);
   });
 });
 
