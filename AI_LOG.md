@@ -96,6 +96,9 @@ Odbiór końcowy (trzecia runda, niezależni recenzenci i zapisane wyniki modelu
   dokument ze 115 tys. znaków trwał 73 s, więc maksymalne 200 tys. przekroczyłoby 100 s. Teraz
   fragmenty idą równolegle: 115 tys. znaków w 50 s, 187 tys. w 48 s. Test sprawdza, że wszystkie
   fragmenty startują przed zakończeniem któregokolwiek.
+- **Poprawka odpowiedzi gubiła dane.** Przy ponownej próbie model „poprawił” streszczenie i oddał
+  JSON bez kwot i dat, a aplikacja go przyjęła (wykryte w pomiarze na prawdziwym API). Teraz z poprawki
+  brane są tylko pola, które miały błędy.
 - **Wyczerpany budżet API** dawał komunikat „spróbuj za chwilę”. Teraz użytkownik widzi, że demo
   jest chwilowo niedostępne.
 - **Odrzucone po sprawdzeniu:** ryzyko limitu CPU Workera przy typowych plikach (umowa z obrazem
@@ -110,12 +113,13 @@ Druga sesja (14.12.2026): 68 testów Vitest, 10 testów Playwright, CI zielone. 
 demo z prawdziwym modelem: faktura EN 5,5 s, dokument ze skanem 5,0 s, umowa ze skanem 27,6 s.
 Bezpośrednio przez Workera: umowa 6 razy (21,5–30,7 s), bez wykonania ukrytej instrukcji.
 
-Odbiór końcowy: 85 testów Vitest, 11 testów Playwright (API podstawione), CI zielone, `npm audit`
+Odbiór końcowy: 87 testów Vitest, 11 testów Playwright (API podstawione), CI zielone, `npm audit`
 bez podatności, brak kluczy w historii i w buildzie. Test publicznego demo z prawdziwym modelem
 (commit `2a345bc`): faktura 6,6 s, raport 3,4 s, dokument z poleceniami 6,0 s, dokument ze skanem
 8,1 s, umowa 27,5 s (z tego ok. 1 s odczyt PDF w przeglądarce, ok. 24 s odpowiedź modelu); pobrany
 JSON przeszedł walidację. Po zmianie na równoległe fragmenty (commit `72bba05`): umowa 22,8 s,
-dokumenty ze 115 i 187 tys. znaków 50 s i 48 s. Zrzuty ekranu przy 360, 390, 768, 1440 i 1920 px:
+dokumenty ze 115 i 187 tys. znaków 50 s i 48 s; z szybszą obsługą (commit `381553e`) umowa
+20,3–22,8 s, dokument ze 187 tys. znaków 20,8 s. Zrzuty ekranu przy 360, 390, 768, 1440 i 1920 px:
 bez poziomego przewijania.
 
 ## Porównanie ustawień modelu
@@ -135,7 +139,24 @@ We wszystkich 9 przebiegach: poprawny typ, język i data dokumentu, aneks odczyt
 użytkowników, 13 100 PLN od 2027-04-01), bez ukrytej instrukcji i bez błędnych kwot. `none`
 gubiło część faktów (raz cały harmonogram płatności, dwa razy kapitał spółki albo założenie
 przychodu), `medium` przekraczało 30 s. Zostaje `low`: wolniejsze od `none` o ok. 4 s, ale
-pełniejsze, i stabilnie poniżej 30 s. Celu 20 s nie da się osiągnąć bez utraty danych.
+pełniejsze, i stabilnie poniżej 30 s.
+
+Drugi pomiar (te same warunki, `low` w każdym wariancie, po 3 analizy):
+
+| Wariant                  | Czasy                 | Kwoty        |
+| ------------------------ | --------------------- | ------------ |
+| standardowa obsługa      | 25,1 / 23,6 / 21,0 s  | 75 / 71 / 72 |
+| `service_tier: priority` | 20,3 / 19,5 / 26,6 s* | 76 / 73 / 0* |
+| priority + krótsze opisy | 17,1 / 14,2 / 16,3 s  | 75 / 56 / 74 |
+
+Gwiazdka: w tym przebiegu pierwsza odpowiedź nie przeszła walidacji (streszczenie), a poprawiona była
+poprawnym JSON-em bez żadnych kwot i dat. To błąd aplikacji, nie ustawienia: poprawka bierze teraz
+z drugiej odpowiedzi tylko pola z błędami (test w `tests/llm.test.ts`). Krótsze opisy przyspieszają,
+ale raz zgubiły część kwot, więc nie są używane. Wybrane: `low` + `priority` (ok. 2x droższe za
+token, ok. 0,007 USD za umowę). Na demo po wdrożeniu umowa 3 razy: 20,3 / 21,9 / 22,8 s (z odczytem
+PDF), 73–76 kwot, aneks poprawny, bez wykonania ukrytej instrukcji. Sam model odpowiadał w
+19,1–21,7 s, więc cel 20 s jest osiągnięty tylko częściowo; dalsze skrócenie wymagałoby ograniczenia
+danych.
 
 ## Wygląd
 

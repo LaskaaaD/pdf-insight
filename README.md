@@ -85,17 +85,19 @@ Utwórz `worker/.dev.vars`:
 LLM_API_KEY=twój-klucz
 LLM_BASE_URL=https://api.openai.com/v1
 LLM_MODEL=gpt-6-luna
+LLM_SERVICE_TIER=priority
 ALLOWED_ORIGINS=http://localhost:5173
 ```
 
-| Zmienna           | Gdzie                        | Opis                                                 |
-| ----------------- | ---------------------------- | ---------------------------------------------------- |
-| `VITE_API_URL`    | `.env`, zmienna repo GitHub  | Publiczny adres Workera (bez klucza).                |
-| `LLM_API_KEY`     | sekret Workera               | Klucz dostawcy AI. Nigdy we frontendzie.             |
-| `LLM_BASE_URL`    | `wrangler.toml`              | Adres API zgodnego z OpenAI.                         |
-| `LLM_MODEL`       | `wrangler.toml`              | Nazwa modelu.                                        |
-| `ALLOWED_ORIGINS` | `wrangler.toml`              | Dozwolone originy, oddzielone przecinkami.           |
-| `GIT_SHA`         | ustawiane przez `deploy:api` | Commit wdrożonego Workera, widoczny w `/api/health`. |
+| Zmienna            | Gdzie                        | Opis                                                                           |
+| ------------------ | ---------------------------- | ------------------------------------------------------------------------------ |
+| `VITE_API_URL`     | `.env`, zmienna repo GitHub  | Publiczny adres Workera (bez klucza).                                          |
+| `LLM_API_KEY`      | sekret Workera               | Klucz dostawcy AI. Nigdy we frontendzie.                                       |
+| `LLM_BASE_URL`     | `wrangler.toml`              | Adres API zgodnego z OpenAI.                                                   |
+| `LLM_MODEL`        | `wrangler.toml`              | Nazwa modelu.                                                                  |
+| `LLM_SERVICE_TIER` | `wrangler.toml` (opcjonalna) | `priority`: szybsza obsługa OpenAI, ok. 2x droższa. Usuń dla innych dostawców. |
+| `ALLOWED_ORIGINS`  | `wrangler.toml`              | Dozwolone originy, oddzielone przecinkami.                                     |
+| `GIT_SHA`          | ustawiane przez `deploy:api` | Commit wdrożonego Workera, widoczny w `/api/health`.                           |
 
 ```bash
 npm run dev:api   # terminal 1: Worker na :8787
@@ -138,14 +140,14 @@ fałszywy PDF (w dokumencie z poleceniami jest też podrobiony znacznik strony s
 - Faktów ze skanów nie da się sprawdzić z tekstem. Zostają, gdy model wskaże stronę skanu i powtórzy
   tę samą wartość w streszczeniu lub kluczowych punktach; inne fakty ze skanu są usuwane.
 - Skany ponad limit 5 stron są pomijane, aplikacja pokazuje ich numery. Bez OCR w przeglądarce.
-- 12-stronicowa umowa ze skanem: ok. 24–27 s (prawie cały czas to odpowiedź modelu); typowe
-  dokumenty 3–10 s. Szybsze ustawienie `reasoning_effort: none` gubiło część kwot, więc zostaje
-  `low` (pomiar w `AI_LOG.md`).
+- 12-stronicowa umowa ze skanem: ok. 20–23 s na demo (prawie cały czas to odpowiedź modelu);
+  typowe dokumenty 3–6 s. Model działa z `reasoning_effort: low` i szybszą obsługą
+  (`LLM_SERVICE_TIER=priority`, ok. 2x droższą za token); pomiary w `AI_LOG.md`.
 - Liczba zdań jest liczona heurystycznie (skróty, inicjały, kwoty, daty).
 - Nagłówek `Origin` można sfałszować poza przeglądarką; przed nadużyciem chronią limity.
 - Nie ma globalnego limitu kosztów, tylko limit na adres IP. Konto API jest zasilane z góry, bez
   automatycznego doładowania: nadużycie może wyczerpać środki i wyłączyć demo (aplikacja pokazuje
   wtedy komunikat o wyczerpanym budżecie), ale nie wygeneruje kosztów ponad saldo.
 - Długie dokumenty są dzielone na fragmenty po 48 000 znaków, analizowane równolegle i scalane.
-  Zmierzone na demo: 115 tys. znaków w 50 s, 187 tys. znaków w 48 s (limit to 100 s).
+  Zmierzone na demo: 187 tys. znaków w ok. 21 s (limit to 100 s).
 - Historia (10 pozycji) zostaje w `localStorage` tej przeglądarki.
